@@ -764,19 +764,62 @@ function startGame(){
   }));
   G = { players, start, prev: start, hist: [{n:start}], cur: 0, over: false, busy: false, typed: '', deadline: null,
         last: {kind:'start'}, out: [], notes: [], newReach: false, elimMsg: null, shareText: '' };
+  showGame();
+  beginTurn(true);
+}
+function showGame(){
   closeSheet();
   $('#screen-setup').classList.add('hidden'); $('#screen-game').classList.remove('hidden');
   $('#overlay').classList.add('hidden'); $('#cover').classList.add('hidden');
   $('#clockbox').classList.toggle('hidden', S.time === 0);
   window.scrollTo(0, 0);
-  beginTurn(true);
+  pushGameState(); acquireWake();
 }
 function backToSetup(){
   if (G && !G.over){ G.over = true; recordStats(G, false); }
+  releaseWake(); popGameState();
   ['#overlay', '#cover', '#screen-game'].forEach(s => $(s).classList.add('hidden'));
   closeSheet();
   $('#screen-setup').classList.remove('hidden'); renderSetup();
 }
+
+/* ================= 離脱対策：画面スリープ防止、戻るボタン、再読み込みの確認、自動一時停止 ================= */
+let wake = null;                                        // 画面が自動で暗くならないようにする（対応ブラウザのみ）
+async function acquireWake(){
+  try {
+    if (!('wakeLock' in navigator) || wake) return;
+    const w = await navigator.wakeLock.request('screen'); wake = w;
+    w.addEventListener('release', () => { if (wake === w) wake = null; });
+  } catch(e){ wake = null; }
+}
+function releaseWake(){ try { if (wake) wake.release(); } catch(e){} wake = null; }
+const inGame = () => !!G && !G.over && !$('#screen-game').classList.contains('hidden');
+document.addEventListener('visibilitychange', () => {
+  if (!inGame()) return;
+  if (document.hidden){                                // 画面を離れたら時間を止める（再開ボタンを押すまで）
+    if (sheetAt === null && $('#cover').classList.contains('hidden') && $('#overlay').classList.contains('hidden')){
+      openSheet(`<h3>一時停止中</h3><p class="muted">画面を離れたので、時間を止めました。</p>
+        <div class="btns"><button class="pri" id="pz-go">再開</button></div>`, box => box.querySelector('#pz-go').addEventListener('click', closeSheet));
+    }
+  } else acquireWake();
+});
+
+addEventListener('beforeunload', e => {               // 対戦が進んでいるときの再読み込み・タブ閉じを確認（iPhoneのSafariでは出ない）
+  if (inGame() && G.hist.length > 1 && humanAlive()){ e.preventDefault(); e.returnValue = ''; }
+});
+
+let histPushed = false, ignorePop = false;             // 戻るボタン／スワイプで、うっかりサイトから離れないようにする
+function pushGameState(){ if (histPushed) return; try { history.pushState({bg:1}, ''); histPushed = true; } catch(e){} }
+function popGameState(){
+  if (!histPushed) return; histPushed = false;
+  try { ignorePop = true; history.back(); setTimeout(() => { ignorePop = false; }, 600); } catch(e){ ignorePop = false; }
+}
+addEventListener('popstate', () => {
+  if (ignorePop){ ignorePop = false; return; }
+  histPushed = false;
+  if (inGame()){ pushGameState(); requestQuit(); }
+  else if (G && G.over && !$('#screen-game').classList.contains('hidden')) backToSetup();
+});
 function startClock(){ G.deadline = S.time > 0 ? now() + S.time * 1000 : null; }
 
 function beginTurn(first){
@@ -877,6 +920,7 @@ function eliminate(p, last){
 
 function endGame(){
   const g = G; g.over = true; g.deadline = null; renderAll();
+  releaseWake();
   recordStats(g, true);
   const hs = g.players.filter(p => !p.cpu), reach = hs.reduce((a, p) => p.reach > a ? p.reach : a, 0n);
   const rs = reach > 0n ? fmtCompact(reach) : '';
@@ -926,7 +970,7 @@ $('#pad').addEventListener('click', e => {
 $('#say').addEventListener('click', e => { e.currentTarget.blur(); if (canInput()) submit(); });
 $('#pass').addEventListener('click', e => { e.currentTarget.blur(); pass(); });
 $('#hint').addEventListener('click', e => { e.currentTarget.blur(); hint(); });
-$('#btn-menu').addEventListener('click', () => {
+function requestQuit(){
   if (G && !G.over && G.hist.length > 1 && humanAlive()){
     openSheet(`<h3>対戦をやめますか？</h3><p class="muted">メインメニューに戻ります。ここまでの手数は統計に残ります。</p>
       <div class="btns"><button id="qc-no" class="pri">続ける</button><button id="qc-yes">やめる</button></div>`, box => {
@@ -934,7 +978,8 @@ $('#btn-menu').addEventListener('click', () => {
       box.querySelector('#qc-yes').addEventListener('click', backToSetup);
     });
   } else backToSetup();
-});
+}
+$('#btn-menu').addEventListener('click', requestQuit);
 $('#btn-start').addEventListener('click', startGame);
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#sheet').classList.contains('hidden')){ closeSheet(); return; }
