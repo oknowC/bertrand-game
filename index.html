@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ベルトランゲーム</title>
+<meta name="description" content="前の数より大きく、前の数の2倍より小さい素数を順に言っていく、ブラウザの素数ゲーム。1人で練習・CPU対戦・みんなで対戦。インストール不要、無料。">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://oknowc.github.io/bertrand-game/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ベルトランゲーム">
+<meta property="og:title" content="ベルトランゲーム">
+<meta property="og:description" content="前の数より大きく、2倍より小さい素数を言い継ぐ、素数リレーのブラウザゲーム。">
+<meta property="og:url" content="https://oknowc.github.io/bertrand-game/">
+<meta property="og:image" content="https://oknowc.github.io/bertrand-game/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ベルトランゲーム">
+<meta name="twitter:description" content="前の数より大きく、2倍より小さい素数を言い継ぐ、素数リレーのブラウザゲーム。">
+<meta name="twitter:image" content="https://oknowc.github.io/bertrand-game/og.png">
+<style>
+:root{--ink:#1d1d1f;--mut:#6e6e73;--line:#c8c8ce;--sub:#f2f2f4;--acc:#1f5fa8;--bad:#b3261e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0}
+body{background:#fff;color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.5}
+button,input{font:inherit;color:inherit}
+button{touch-action:manipulation;cursor:pointer}
+.hidden{display:none!important}
+.screen{max-width:560px;margin:0 auto;
+  padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.num{font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+
+/* 設定ボタン（メインメニューとゲーム画面の右上に被せる） */
+#btn-gear{position:fixed;top:calc(6px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;z-index:5;padding:0;color:var(--mut)}
+#btn-gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- メインメニュー ---------- */
+.hero{display:flex;justify-content:center;color:var(--ink);margin:4px 0 0}
+.hero svg{width:min(390px,96%);height:auto;overflow:visible}
+h1{text-align:center;font-size:30px;margin:4px 0 6px;letter-spacing:.04em}
+.lead{text-align:center;color:var(--mut);font-size:14px;margin:0 0 16px;text-wrap:balance}
+h2{font-size:15px;margin:20px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+#modes button{padding:12px 4px;font-size:14px}
+.cnt{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:14px}
+input[type=number],input[type=text]{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:9px 8px;background:#fff;width:64px;text-align:center}
+input[type=text]{width:100%;text-align:left}
+input#start{width:160px;text-align:right}
+input:disabled{background:var(--sub);color:var(--mut)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 4px;border-bottom:1px solid var(--sub)}
+.row .lb{font-size:15px;flex:1;min-width:0}
+.row small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
+.row.stack{display:block}
+.row.stack .lb{margin-bottom:5px}
+.split{display:flex;width:100%}
+.split.auto{width:auto;flex-shrink:0}
+.split.auto button{white-space:nowrap}
+.split button,.tg{flex:1;min-width:0;border:1px solid var(--line);background:#fff;padding:11px 6px;font-size:13px;line-height:1.3;margin-left:-1px}
+.split button:first-child{margin-left:0;border-radius:8px 0 0 8px}
+.split button:last-child{border-radius:0 8px 8px 0}
+.split button:only-child,.tg.solo{border-radius:8px;margin-left:0}
+.split button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.split button.tg.on,.tg.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.split button:disabled{opacity:.45;cursor:default}
+.split button.tg{white-space:pre-line}
+.tg.solo{flex:none;min-width:84px;white-space:nowrap;min-height:44px}
+details{margin:8px 0}
+summary{cursor:pointer;color:var(--acc);font-size:14px;padding:6px 0}
+.prow{display:flex;align-items:center;gap:8px;padding:2px 0}
+.prow .pn{flex:1;min-width:0}
+.prow .cn{flex:1;min-width:0;font-size:15px;line-height:1.3}
+.prow .cn small{display:block;color:var(--mut);font-size:11.5px}
+.prow.head{padding:0;color:var(--mut);font-size:12px;line-height:1.2}
+.prow.head .lvh{width:122px;text-align:center;flex-shrink:0}
+.prow.base{border-bottom:1px solid var(--sub);padding-bottom:6px;margin-bottom:4px}
+.prow input[type=text]{height:44px}
+.lvbtn{width:78px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;flex-shrink:0;padding:0}
+.step{display:flex;align-items:center;flex-shrink:0}
+.step button{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:20px;padding:0;line-height:1}
+.step .sv{width:34px;text-align:center;font-size:18px;font-weight:700}
+.primary{display:block;width:100%;border:0;border-radius:8px;background:var(--acc);color:#fff;padding:14px;font-size:18px;font-weight:700;margin:16px 0 6px}
+.primary:active{opacity:.85}
+.best{text-align:center;color:var(--ink);font-size:14px;min-height:42px;line-height:1.7;margin-top:10px}
+.bestbtns{display:flex;justify-content:center;gap:8px;margin-top:4px}
+.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 18px;font-size:14px;min-height:42px}
+.howto{font-size:14px;color:#333}
+.foot{font-size:12px;color:var(--mut);margin:18px 2px 0}
+.muted{color:var(--mut);font-size:14px;margin:6px 0 0}
+.howto p{margin:8px 0}
+.howto table{border-collapse:collapse;width:100%;font-size:12.5px}
+.howto td,.howto th{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.howto th{background:var(--sub);font-weight:600}
+code{background:var(--sub);padding:1px 5px;border-radius:4px;font-size:.92em}
+
+/* ---------- ゲーム画面（高さはすべて固定：入力しても動かない） ---------- */
+#screen-game{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.topbar{display:flex;align-items:flex-start;gap:5px;margin-bottom:6px;padding-right:42px}
+.menu{flex-shrink:0;border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 8px;font-size:12.5px;line-height:19px;color:var(--mut)}
+.menu.emph{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+#players{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px}
+.pl{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12.5px;color:var(--mut);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pl.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.pl.dead{text-decoration:line-through;color:var(--bad);border-color:#e6b8b4;opacity:.8}
+.turnrow{display:flex;gap:6px}
+#turn{flex:1;min-width:0;height:50px;display:flex;align-items:center;background:var(--acc);color:#fff;border-radius:8px;padding:0 14px;overflow:hidden}
+#turn.out{background:var(--bad)}
+#turn.watch{background:#55555a}
+#turnname{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#clockbox{width:104px;height:50px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#clock{font-size:17px;font-weight:700;white-space:nowrap}
+#clockbox.low{border-color:var(--bad);background:#fdecea;color:var(--bad)}
+#board{margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:8px 12px 10px;overflow:hidden}
+.cap{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);line-height:16px;height:16px;overflow:hidden}
+#guide{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prev{height:52px;font-weight:700;line-height:1.25;word-break:break-all;overflow:hidden;font-size:44px}
+#mid{position:relative;height:66px}
+#mid .arr{position:absolute;left:16px;top:2px;bottom:4px;width:2px;background:var(--ink)}
+#mid .arr::after{content:"";position:absolute;left:-6px;bottom:-3px;border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid var(--ink)}
+#judge{position:absolute;left:42px;right:0;top:3px;bottom:0;overflow:hidden}
+#judge div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#judge .jc{font-size:12px;line-height:16px;color:var(--mut)}
+#judge .jv{font-size:18px;line-height:24px;font-weight:700}
+#judge .jv.bad{color:var(--bad)}
+#judge .jv.soft{color:var(--acc)}
+#judge .jn{font-size:12.5px;line-height:18px;color:var(--mut)}
+#judge.hintmode .jv{height:46px;white-space:normal;word-break:break-all;line-height:1.25;font-weight:700}
+#judge.hintmode .jn{display:none}
+#typedbox{height:70px;border:2px solid var(--ink);border-radius:8px;padding:3px 12px 0;overflow:hidden}
+#typed{height:48px;font-size:34px;font-weight:700;line-height:1.25;word-break:break-all;overflow:hidden}
+#typed.ph{color:#b5b5ba;font-size:18px!important;font-weight:400;line-height:48px}
+#warn{height:18px;line-height:18px;font-size:12.5px;color:var(--bad);white-space:nowrap;overflow:hidden}
+#warn.soft{color:var(--acc)}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+#pad button{border:1px solid var(--line);background:var(--sub);border-radius:8px;height:clamp(44px,6.6vh,56px);font-size:22px;padding:0}
+#pad button.sub{font-size:14px;color:var(--mut)}
+#pad button:active{background:#e2e2e6}
+#pad,.acts{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.acts{display:flex;gap:6px;margin-top:6px}
+.acts button{height:46px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 12px;font-size:14px}
+.acts #say{flex:1;background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;font-weight:700}
+button:disabled{opacity:.35;cursor:default}
+#hist{height:28px;display:flex;gap:4px;overflow-x:auto;margin-top:6px;font-size:12px;color:var(--mut);scrollbar-width:none}
+#hist::-webkit-scrollbar{display:none}
+#hist span{flex-shrink:0;border:1px solid var(--line);border-radius:4px;padding:1px 6px;height:22px}
+
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:18px;z-index:10}
+#overlay{background:rgba(255,255,255,.92)}
+#cover{background:#fff}
+#sheet{background:rgba(255,255,255,.92);z-index:20}
+.modal{width:100%;max-width:380px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:22px 18px;text-align:center;max-height:100%;overflow:auto}
+.modal.left{text-align:left}
+.modal h3{margin:0 0 8px;font-size:22px}
+.modal.left h3{font-size:19px}
+.modal p{margin:6px 0;color:#333;font-size:15px;word-break:break-all}
+.modal .big{font-size:36px;font-weight:700}
+.modal .note{color:var(--acc);font-weight:700}
+.modal ol{text-align:left;padding-left:26px;line-height:1.8;font-size:15px}
+.modal .btns{display:flex;gap:8px;margin-top:14px}
+.modal .btns button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:12px 6px;font-size:15px}
+.modal .btns button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.modal .primary{margin:16px 0 0}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sub);font-size:15px}
+.srow small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
+.stt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.stt th,.stt td{padding:6px 3px;border-bottom:1px solid var(--sub);text-align:right;white-space:nowrap}
+.stt th{color:var(--mut);font-weight:600;font-size:11.5px;line-height:1.3}
+.stt th:first-child,.stt td:first-child{text-align:left}
+.stt tr.sum td{font-weight:700}
+.sharetxt{background:var(--sub);border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;word-break:break-all;margin:10px 0}
+.sharebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sharebtns a,.sharebtns button{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:12px 6px;font-size:15px;color:var(--ink);text-decoration:none;background:#fff}
+</style>
+</head>
+<body>
+
+<button id="btn-gear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+
+<!-- ============ メインメニュー ============ -->
+<section id="screen-setup" class="screen">
+  <div class="hero">
+    <svg id="hero" viewBox="0 -52 420 202" role="img" aria-label="11、19、37の素数が円で囲まれ、山なりの矢印でつながり、矢印は37の先へ薄れながらどこまでも続いている" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" stroke="none"/></marker>
+        <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="314" y1="0" x2="414" y2="0">
+          <stop offset="0" style="stop-color:currentColor;stop-opacity:1"/><stop offset="1" style="stop-color:currentColor;stop-opacity:0"/>
+        </linearGradient>
+      </defs>
+      <circle cx="52" cy="112" r="26"/><circle cx="160" cy="92" r="34"/><circle cx="284" cy="58" r="46"/>
+      <g fill="currentColor" stroke="none" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700">
+        <text x="52" y="119" font-size="20">11</text><text x="160" y="100" font-size="25">19</text><text x="284" y="69" font-size="32">37</text>
+      </g>
+      <path d="M69 92 Q96 40 138 67" marker-end="url(#ah)"/>
+      <path d="M182 66 Q206 4 248 28" marker-end="url(#ah)"/>
+      <path d="M314 23 Q345 -72 402 -40" stroke="url(#fade)" stroke-width="3"/>
+      <!-- 王冠：到達点が25桁で銅(11)、50桁で銀(19)、100桁で金(37) -->
+      <g id="crown-bronze" class="hidden" transform="translate(52 83) scale(.6)" fill="#b4733a" stroke="#b4733a"><path d="M-21 0 L-17 -22 L-7 -11 L0 -26 L7 -11 L17 -22 L21 0 Z"/></g>
+      <g id="crown-silver" class="hidden" transform="translate(160 55) scale(.75)" fill="#9aa1a9" stroke="#9aa1a9"><path d="M-21 0 L-17 -22 L-7 -11 L0 -26 L7 -11 L17 -22 L21 0 Z"/></g>
+      <g id="crown-gold" class="hidden" transform="translate(284 9)" fill="#d4a000" stroke="#d4a000"><path d="M-21 0 L-17 -22 L-7 -11 L0 -26 L7 -11 L17 -22 L21 0 Z"/></g>
+    </svg>
+  </div>
+  <h1>ベルトランゲーム</h1>
+  <p class="lead">前の数より大きく、前の数の2倍より小さい素数を、順に言っていくゲーム</p>
+
+  <h2>プレイヤー</h2>
+  <div class="split" id="modes"><button data-mode="solo">1人で練習</button><button data-mode="cpu">CPU対戦</button><button data-mode="vs">誰かと対戦</button></div>
+  <div class="row"><span class="lb" id="count-label">人数</span><span class="cnt"><input type="number" id="n-count" inputmode="numeric"> 人</span></div>
+  <details id="pdet"><summary>名前・ライフ</summary><div id="plist"></div></details>
+  <div class="row stack" id="cpu-row"><div class="lb">CPUの強さ（全員に設定）<small id="cpu-help"></small></div>
+    <div class="split" data-seg="cpuAll"><button data-v="easy">よわい</button><button data-v="normal">ふつう</button><button data-v="hard">つよい</button><button data-v="max">つよすぎ</button></div></div>
+
+  <button class="primary" id="btn-start">ゲーム開始</button>
+  <div class="best" id="best"></div>
+  <div class="bestbtns"><button class="mini" id="btn-stats">統計</button><button class="mini" id="btn-share-best">記録を共有</button></div>
+
+  <h2>ルール</h2>
+  <div class="row"><span class="lb">開始値<small id="start-help"></small></span>
+    <input type="text" id="start" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+  <div class="row stack"><div class="lb">範囲外の数<small>押すと「ミス」「ノーカウント（やり直し）」が切り替わります</small></div>
+    <div class="split"><button class="tg" data-tg="smallRule"></button><button class="tg" data-tg="bigRule"></button></div></div>
+  <div class="row stack"><div class="lb">ガイドと警告<small>押すとON／OFF。警告は入力中に表示されます</small></div>
+    <div class="split"><button class="tg" data-tg="guide"></button><button class="tg" data-tg="warnSmall"></button><button class="tg" data-tg="warnBig"></button></div></div>
+  <div class="row"><span class="lb">制限時間（秒）<small>0〜60。0で制限なし。時間切れはミス</small></span>
+    <input type="number" id="time" min="0" max="60" inputmode="numeric"></div>
+  <div class="row"><span class="lb">パス<small>ライフを1つ使って手番を飛ばす（ライフ1では使えない）</small></span>
+    <button class="tg solo" data-tg="pass"></button></div>
+  <div class="row"><span class="lb">ヒント回数<small>範囲内の素数を1つ教える</small></span>
+    <input type="number" id="hints" min="0" max="9" inputmode="numeric"></div>
+  <div class="row"><span class="lb">手番の前にポーズ<small>複数人で端末を回すとき用（人間が2人以上のとき）</small></span>
+    <button class="tg solo" data-tg="pause"></button></div>
+  <div class="row stack"><div class="lb">脱落者が出たあとの前の数</div>
+    <div class="split" data-seg="afterOut"><button data-v="keep">そのまま</button><button data-v="reset">開始値に戻す</button></div></div>
+
+  <details class="howto">
+    <summary>遊び方</summary>
+    <p>最初の数は <code>2</code>（ルールの「開始値」で変えられます）。順番に、<b>前の数より大きく、前の数の2倍より小さい素数</b>を言います。</p>
+    <p>例：2 → 3 → 5 → 7 まで一本道。7 の次は 11 か 13、11 の次は 13・17・19、13 の次は 17・19・23。</p>
+    <p>「小さすぎ（前の数以下）」「大きすぎ（2倍以上）」「素数ではない」「時間切れ」はミスで、ライフが1減ります。ライフが0になると脱落です。最後まで残った人の勝ち。1人で練習では、何手続けられたかと、どこまで大きな数に到達したかが記録されます。</p>
+    <p><b>はじめての方へ</b>　「範囲外の数」を<b>ノーカウント</b>にして「範囲ガイド」を<b>ON</b>にし、ライフを3にして遊ぶのがおすすめです（最初はこの設定になっています）。慣れたら、ミスにしたりガイドを消したりして難しくしていきましょう。</p>
+    <p><b>ベルトランの仮説</b>（チェビシェフが証明）：n が 2 以上なら、n と 2n の間に素数が必ずあります。だから前の数が何であっても、言える数が必ず存在します。</p>
+    <p><b>開始値</b>：最小は 2、最大はベスト到達点の平方根です（記録が伸びるほど大きな数から始められます）。11桁以上の値は有効数字10桁で表示されます。</p>
+    <p><b>王冠</b>：ベスト到達点が25桁で銅、50桁で銀、100桁で金の王冠が、タイトルの 11・19・37 に付きます。</p>
+    <p><b>右上の歯車</b>から、効果音と振動のON／OFFを切り替えられます。振動はiPhoneのSafariでは使えません。</p>
+    <p><b>CPUの強さ</b>　CPUは人間と同じで、素数かどうかを正確には知りません。「ぱっと見で合成数と分かる数」を避けて、残った数からランダムに選びます。避けきれなかった合成数（たとえば 91 = 7×13）を言うとミスになります。強さは、全員まとめて、または「名前・ライフ」でCPUごとに設定できます。</p>
+    <table>
+      <tr><th>強さ</th><th>避けるもの</th><th>ミスする確率の目安<br>（前の数が 100 / 1000 / 1万 / 100万 のとき）</th></tr>
+      <tr><td>よわい</td><td>2と5の倍数。1000以下では3の倍数、49、77</td><td>33% / 68% / 74% / 83%</td></tr>
+      <tr><td>ふつう</td><td>13までの素数の倍数。1000以下の合成数すべて</td><td>0% / 33% / 46% / 65%</td></tr>
+      <tr><td>つよい</td><td>31までの素数の倍数。10000以下の合成数すべて。さらに3回に1回は必ず素数を言う</td><td>0% / 0% / 23% / 36%</td></tr>
+      <tr><td>つよすぎ</td><td>すべて（素数だけを言う）</td><td>常に0%。ベスト到達点が1兆を超えると解放</td></tr>
+    </table>
+    <p>キーボード：数字キー／<code>Backspace</code>で1文字消す／<code>Esc</code>でクリア／<code>Enter</code>で回答／<code>H</code>でヒント<br>
+    桁数の上限は200桁ほどです。</p>
+  </details>
+  <p class="foot">記録・統計・設定は、この端末のブラウザ内だけに保存されます。サーバーには送信されません（共有ボタンを押したときだけ、共有文が選んだ共有先に渡ります）。</p>
+</section>
+
+<!-- ============ ゲーム画面 ============ -->
+<section id="screen-game" class="screen hidden">
+  <div class="topbar"><button class="menu" id="btn-menu">← やめる</button><div id="players"></div></div>
+  <div class="turnrow">
+    <div id="turn"><span id="turnname"></span></div>
+    <div id="clockbox"><span id="clock" class="num"></span></div>
+  </div>
+
+  <div id="board">
+    <div class="cap"><span>前の数</span><span id="guide" class="num"></span></div>
+    <div id="prev" class="num">2</div>
+    <div id="mid" aria-live="polite">
+      <i class="arr"></i>
+      <div id="judge"><div id="jcap" class="jc"></div><div id="jval" class="jv"></div><div id="jnote" class="jn"></div></div>
+    </div>
+    <div id="typedbox">
+      <div id="typed" class="num ph">数字を入力</div>
+      <div id="warn"></div>
+    </div>
+  </div>
+
+  <div id="pad">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button class="sub" data-k="back">⌫ 消す</button><button data-k="0">0</button><button class="sub" data-k="clear">クリア</button>
+  </div>
+  <div class="acts">
+    <button id="say">言う</button>
+    <button id="pass">パス</button>
+    <button id="hint">ヒント</button>
+  </div>
+  <div id="hist" aria-label="これまでの数"></div>
+</section>
+
+<div id="cover" class="overlay hidden"><div class="modal">
+  <div class="cap" style="justify-content:center">次の手番</div><h3 id="cname"></h3><p id="clast"></p>
+  <button class="primary" id="cgo">スタート</button></div></div>
+<div id="overlay" class="overlay hidden"><div class="modal" id="modal"></div></div>
+<div id="sheet" class="overlay hidden"><div class="modal left" id="sheetbox"></div></div>
+
+<!-- ============ 素数ライブラリ・CPU（単独でテスト可能） ============ -->
+<script>
+// <PRIME>
+/* 決定的 Miller–Rabin（BigInt）。
+   ・n < 3.3×10^24 : 既知の閾値表による決定的判定（常に正確）
+   ・それ以上      : 底を21個に増やした確率的判定（誤判定確率は実用上ゼロ） */
+const SMALL_PRIMES = [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n,43n,47n,53n,59n,61n,67n,71n,73n,79n,83n,89n,97n];
+const MR_TABLE = [
+  [2047n,[2n]],
+  [1373653n,[2n,3n]],
+  [25326001n,[2n,3n,5n]],
+  [3215031751n,[2n,3n,5n,7n]],
+  [2152302898747n,[2n,3n,5n,7n,11n]],
+  [3474749660383n,[2n,3n,5n,7n,11n,13n]],
+  [341550071728321n,[2n,3n,5n,7n,11n,13n,17n]],
+  [3825123056546413051n,[2n,3n,5n,7n,11n,13n,17n,19n,23n]],
+  [318665857834031151167461n,[2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n]],
+  [3317044064679887385961981n,[2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n]],
+];
+const MR_PROBABLE = [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n,43n,47n,53n,59n,61n,67n,71n,73n];
+
+function modPow(b, e, m){
+  let r = 1n; b %= m;
+  while (e > 0n){ if (e & 1n) r = r * b % m; e >>= 1n; b = b * b % m; }
+  return r;
+}
+function isPrime(x){
+  const n = typeof x === 'bigint' ? x : BigInt(x);
+  if (n < 2n) return false;
+  for (const p of SMALL_PRIMES){ if (n === p) return true; if (n % p === 0n) return false; }
+  if (n < 9409n) return true;               // 97^2 未満で97以下の素因数なし → 素数
+  let bases = MR_PROBABLE;
+  for (const [lim, bs] of MR_TABLE){ if (n < lim){ bases = bs; break; } }
+  let d = n - 1n, s = 0;
+  while ((d & 1n) === 0n){ d >>= 1n; s++; }
+  outer: for (const a of bases){
+    let y = modPow(a, d, n);
+    if (y === 1n || y === n - 1n) continue;
+    for (let i = 1; i < s; i++){ y = y * y % n; if (y === n - 1n) continue outer; }
+    return false;
+  }
+  return true;
+}
+function randBig(range){                     // 0 <= r < range
+  const bits = range.toString(2).length + 32;
+  let r = 0n;
+  for (let i = 0; i < bits; i += 30) r = (r << 30n) | BigInt(Math.floor(Math.random() * 1073741824));
+  return r % range;
+}
+function randomPrimeIn(lo, hi){              // lo..hi（両端含む）から素数をランダムに1つ
+  if (hi < lo) return null;
+  const start = lo + randBig(hi - lo + 1n);
+  for (let x = start; x <= hi; x++) if (isPrime(x)) return x;
+  for (let x = start - 1n; x >= lo; x--) if (isPrime(x)) return x;
+  return null;
+}
+function smallestFactor(n){                  // 説明表示用（100万まで試し割り）。見つからなければ null
+  if (n < 4n) return null;
+  if (n % 2n === 0n) return 2n;
+  if (n <= 9007199254740991n){
+    const m = Number(n), r = Math.min(Math.floor(Math.sqrt(m)), 1000000);
+    for (let i = 3; i <= r; i += 2) if (m % i === 0) return BigInt(i);
+    return null;
+  }
+  for (let i = 3n; i <= 1000000n; i += 2n) if (n % i === 0n) return i;
+  return null;
+}
+function bigLog2(n){                         // BigInt の log2（巨大数でも有限）
+  const s = n.toString(2);
+  if (s.length <= 53) return Math.log2(Number(n));
+  return Math.log2(parseInt(s.slice(0, 53), 2)) + (s.length - 53);
+}
+
+/* ---------- CPU：人間らしい「見落とし」 ----------
+   各段階は「ぱっと見で合成数と分かる数」を避けるだけで、素数かどうかを正確には知らない。
+   避けなかった合成数を選んだらミスになる（人間と同じ）。
+   よわい : 2・5の倍数は常に避ける／1000以下では3の倍数も避ける／49と77も避ける
+   ふつう : 13までの素数(2,3,5,7,11,13)の倍数は常に避ける／1000以下の合成数は全部避ける
+   つよい : 31までの素数の倍数は常に避ける／10000以下の合成数は全部避ける／さらに3回に1回は必ず素数を言う
+   つよすぎ: 完全に正確（素数だけを選ぶ） */
+const CPU_LEVELS = {
+  easy:   { always:[2n,5n],                                       mult3Limit:1000n, avoid:[49n,77n], known:0n },
+  normal: { always:[2n,3n,5n,7n,11n,13n],                         mult3Limit:0n,    avoid:[],        known:1000n },
+  hard:   { always:[2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n],     mult3Limit:0n,    avoid:[],        known:10000n },
+};
+function cpuLikes(n, lv){                    // CPUがその数を「素数っぽい」と思うか
+  if (lv === 'max') return isPrime(n);
+  const c = CPU_LEVELS[lv];
+  for (const p of c.always) if (n !== p && n % p === 0n) return false;   // n===p は素数そのもの
+  if (n <= c.mult3Limit && n !== 3n && n % 3n === 0n) return false;
+  if (c.avoid.includes(n)) return false;
+  if (n <= c.known && !isPrime(n)) return false;
+  return true;
+}
+function cpuPick(prev, lv){                  // 窓 (prev, 2prev) から「素数っぽい」数を一様に選ぶ
+  const lo = prev + 1n, hi = prev * 2n - 1n;
+  if (lv === 'max') return randomPrimeIn(lo, hi);
+  if (lv === 'hard' && Math.random() < 1 / 3) return randomPrimeIn(lo, hi);   // つよい：3回に1回は必ず素数を言う
+  const span = hi - lo + 1n;
+  if (span <= 30000n){
+    const c = []; for (let x = lo; x <= hi; x++) if (cpuLikes(x, lv)) c.push(x);
+    if (c.length) return c[Math.floor(Math.random() * c.length)];
+  } else {
+    for (let k = 0; k < 20000; k++){ const x = lo + randBig(span); if (cpuLikes(x, lv)) return x; }
+  }
+  return randomPrimeIn(lo, hi);              // 保険（素数は必ず候補に含まれるのでほぼ通らない）
+}
+
+/* ---------- 数の表示・入力 ---------- */
+function isqrt(n){                           // floor(√n)  BigInt
+  if (n < 2n) return n;
+  let x = 1n << BigInt((n.toString(2).length + 1) >> 1);
+  for (;;){ const y = (x + n / x) >> 1n; if (y >= x) return x; x = y; }
+}
+function fmtCompact(n){                      // 10桁以下はそのまま、11桁以上は有効数字10桁（切り捨て）
+  const s = n.toString();
+  return s.length <= 10 ? s : s[0] + '.' + s.slice(1, 10) + 'e' + (s.length - 1);
+}
+function parseBigInput(t){                   // "12345" / "1,234" / "1.234567890e13" → BigInt、解釈できなければ null
+  t = String(t).normalize('NFKC').replace(/[,\s]/g, '');
+  let m;
+  if (/^\d+$/.test(t)) return BigInt(t);
+  if ((m = t.match(/^(\d+)(?:\.(\d*))?[eE]\+?(\d+)$/))){
+    const frac = m[2] || '', exp = Number(m[3]) - frac.length;
+    if (exp > 400) return 10n ** 400n;
+    const d = BigInt(m[1] + frac);
+    return exp >= 0 ? d * 10n ** BigInt(exp) : d / 10n ** BigInt(-exp);
+  }
+  return null;
+}
+// </PRIME>
+</script>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const KEY_S = 'bertrand.settings.v3', KEY_B = 'bertrand.best.v1', KEY_R = 'bertrand.reach.v1', KEY_T = 'bertrand.stats.v1';
+const SHARE_URL = 'https://oknowc.github.io/bertrand-game/';               // 公開URLが決まったらここに入れると、共有文の末尾に付く（空なら、公開ページ上で開いたときだけ自動で付く）
+const UNLOCK = 10n ** 12n;          // これを超えると「つよすぎ」解放
+const CROWNS = [                    // ベスト到達点の桁数で付く王冠（タイトルの 11 / 19 / 37 の上）
+  { id:'bronze', digits:25,  name:'銅' },
+  { id:'silver', digits:50,  name:'銀' },
+  { id:'gold',   digits:100, name:'金' },
+];
+const digitsOf = n => n > 0n ? n.toString().length : 0;
+const INPUT_CAP = 201;              // 入力できる最大桁数（200桁の前の数の2倍未満に届く桁数）
+const LV_ORDER = ['easy', 'normal', 'hard', 'max'];
+const LV_NAME = { easy:'よわい', normal:'ふつう', hard:'つよい', max:'つよすぎ' };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const mem = {};                      // localStorage が使えない環境でも、開いている間は記録を保持
+const store = {
+  get(k){ try { const v = localStorage.getItem(k); return v === null ? (mem[k] ?? null) : v; } catch(e){ return mem[k] ?? null; } },
+  set(k, v){ mem[k] = v; try { localStorage.setItem(k, v); } catch(e){} }
+};
+const clampInt = (v, lo, hi, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); };
+
+/* ================= 記録 ================= */
+const bestMoves = () => Number(store.get(KEY_B) || 0) || 0;
+const bestReach = () => { const v = parseBigInput(store.get(KEY_R) || ''); return v === null ? 0n : v; };
+const maxStart = () => { const r = isqrt(bestReach()); return r < 2n ? 2n : r; };
+const cpuUnlocked = () => bestReach() > UNLOCK;
+function normStart(v){                                   // 開始値の正規化：2未満・未入力→2、最大超え→最大
+  let n = typeof v === 'bigint' ? v : parseBigInput(v);
+  if (n === null || n < 2n) n = 2n;
+  const mx = maxStart(); if (n > mx) n = mx;
+  return n;
+}
+
+/* ================= 設定 ================= */
+const DEF = { mode:'solo', cpuN:1, vsN:2, lives:3, hand:[], names:[], cpuLv:[], start:'2', smallRule:'skip', bigRule:'skip',
+  guide:true, warnSmall:false, warnBig:false, time:30, pass:true, hints:1, pause:true, afterOut:'keep', se:true, vib:true };
+let S = (() => {
+  let s = {}; try { s = JSON.parse(store.get(KEY_S) || '{}') || {}; } catch(e){}
+  const m = Object.assign({}, DEF, s);
+  if (!['solo','cpu','vs'].includes(m.mode)) m.mode = 'solo';
+  m.cpuN = clampInt(m.cpuN, 1, 8, 1); m.vsN = clampInt(m.vsN, 2, 9, 2);
+  m.lives = clampInt(m.lives, 1, 9, 3); m.time = clampInt(m.time, 0, 60, 30); m.hints = clampInt(m.hints, 0, 9, 1);
+  m.hand  = Array.from({length:9}, (_, i) => clampInt((m.hand  || [])[i], -8, 8, 0));
+  m.names = Array.from({length:9}, (_, i) => String((m.names || [])[i] || '').slice(0, 10));
+  m.cpuLv = Array.from({length:8}, (_, i) => LV_ORDER.includes((m.cpuLv || [])[i]) ? m.cpuLv[i] : 'normal');
+  m.start = /^\d+$/.test(String(m.start)) ? String(m.start) : '2';
+  ['smallRule','bigRule'].forEach(k => { if (!['miss','skip'].includes(m[k])) m[k] = 'skip'; });
+  ['guide','warnSmall','warnBig','pass','pause','se','vib'].forEach(k => m[k] = !!m[k]);
+  if (!['keep','reset'].includes(m.afterOut)) m.afterOut = 'keep';
+  return m;
+})();
+const saveS = () => store.set(KEY_S, JSON.stringify(S));
+
+const TOGGLES = {
+  smallRule:{ label:'前の数以下', on:v => v === 'skip', text:v => v === 'miss' ? 'ミス' : 'ノーカウント', next:v => v === 'miss' ? 'skip' : 'miss' },
+  bigRule:  { label:'2倍以上',   on:v => v === 'skip', text:v => v === 'miss' ? 'ミス' : 'ノーカウント', next:v => v === 'miss' ? 'skip' : 'miss' },
+  guide:    { label:'範囲ガイド', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
+  warnSmall:{ label:'前以下を警告', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
+  warnBig:  { label:'2倍以上を警告',   on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
+  pass:     { label:'', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
+  pause:    { label:'', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
+};
+function plan(){                                   // この設定で遊ぶプレイヤー一覧
+  if (S.mode === 'solo') return [{cpu:false, def:'あなた'}];
+  if (S.mode === 'cpu') return [{cpu:false, def:'あなた'}, ...Array.from({length:S.cpuN}, (_, i) => ({cpu:true, def:'CPU' + (i + 1), ci:i}))];
+  return Array.from({length:S.vsN}, (_, i) => ({cpu:false, def:'プレイヤー' + (i + 1)}));
+}
+const effLives = i => Math.min(9, Math.max(1, S.lives + S.hand[i]));
+const effLevel = ci => { const v = S.cpuLv[ci]; return v === 'max' && !cpuUnlocked() ? 'hard' : v; };
+
+const COUNT = {
+  solo:{ key:null,   lo:1, hi:1, label:'人数（1人で練習）' },
+  cpu: { key:'cpuN', lo:1, hi:8, label:'CPUの人数（最大8人）' },
+  vs:  { key:'vsN',  lo:2, hi:9, label:'人数（最大9人）' },
+};
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function stepper(get, set, aria){                  // − 数字 ＋（数字だけ表示。上の見出しに「ライフ」）
+  const box = mk('div', 'step'), m = mk('button', '', '−'), v = mk('span', 'sv num', String(get())), p = mk('button', '', '＋');
+  m.setAttribute('aria-label', aria + 'を減らす'); p.setAttribute('aria-label', aria + 'を増やす');
+  m.addEventListener('click', () => { set(get() - 1); v.textContent = String(get()); });
+  p.addEventListener('click', () => { set(get() + 1); v.textContent = String(get()); });
+  box.append(m, v, p); return box;
+}
+function renderPlist(){
+  const box = $('#plist'); box.innerHTML = '';
+  const head = mk('div', 'prow head'); head.append(mk('div', 'pn'), mk('div', 'lvh', 'ライフ')); box.appendChild(head);
+  const base = mk('div', 'prow base'), bn = mk('div', 'cn', '基本ライフ'); bn.appendChild(mk('small', '', '全員の初期値（1〜9）'));
+  base.append(bn, stepper(() => S.lives, v => { S.lives = Math.min(9, Math.max(1, v)); saveS(); renderPlist(); }, '基本ライフ')); box.appendChild(base);
+  plan().forEach((q, i) => {
+    const row = mk('div', 'prow');
+    if (q.cpu){
+      row.appendChild(mk('div', 'cn', q.def));
+      const lb = mk('button', 'lvbtn', LV_NAME[effLevel(q.ci)]); lb.setAttribute('aria-label', q.def + 'の強さ（押すと切り替え）');
+      lb.addEventListener('click', () => {
+        const order = cpuUnlocked() ? LV_ORDER : LV_ORDER.slice(0, 3), cur = order.indexOf(effLevel(q.ci));
+        S.cpuLv[q.ci] = order[(cur + 1) % order.length]; saveS(); renderSetup();
+      });
+      row.appendChild(lb);
+    } else {
+      const pn = mk('div', 'pn'), inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 10; inp.placeholder = q.def; inp.value = S.names[i];
+      inp.setAttribute('aria-label', '名前');
+      inp.addEventListener('input', () => { S.names[i] = inp.value; saveS(); }); pn.appendChild(inp); row.appendChild(pn);
+    }
+    row.appendChild(stepper(() => effLives(i), v => { S.hand[i] = Math.min(9, Math.max(1, v)) - S.lives; saveS(); }, 'ライフ'));
+    box.appendChild(row);
+  });
+}
+function renderSetup(){
+  const unlocked = cpuUnlocked();
+  S.cpuLv = S.cpuLv.map(v => v === 'max' && !unlocked ? 'hard' : v);
+  const st = normStart(S.start), mx = maxStart(); S.start = st.toString(); saveS();
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+  const cm = COUNT[S.mode], ce = $('#n-count');
+  ce.min = cm.lo; ce.max = cm.hi; ce.disabled = !cm.key; ce.value = cm.key ? S[cm.key] : 1; $('#count-label').textContent = cm.label;
+  $('#time').value = S.time; $('#hints').value = S.hints;
+  $('#start').value = fmtCompact(st);
+  $('#start-help').textContent = `最小 2・最大 ${fmtCompact(mx)}（ベスト到達点の平方根まで）`;
+  document.querySelectorAll('.tg[data-tg]').forEach(b => {
+    const t = TOGGLES[b.dataset.tg], v = S[b.dataset.tg];
+    b.textContent = (t.label ? t.label + '\n' : '') + t.text(v); b.classList.toggle('on', !!t.on(v));
+  });
+  $('#cpu-row').classList.toggle('hidden', S.mode !== 'cpu');
+  const mb = document.querySelector('[data-seg="cpuAll"] [data-v="max"]');
+  mb.disabled = !unlocked; mb.textContent = unlocked ? 'つよすぎ' : 'つよすぎ 🔒';
+  $('#cpu-help').textContent = unlocked ? '' : '「つよすぎ」は、ベスト到達点が1兆を超えると解放されます';
+  const act = S.cpuLv.slice(0, S.cpuN);
+  document.querySelectorAll('[data-seg="cpuAll"] button').forEach(b => b.classList.toggle('on', act.every(v => v === b.dataset.v)));
+  document.querySelectorAll('[data-seg="afterOut"] button').forEach(b => b.classList.toggle('on', b.dataset.v === S.afterOut));
+  renderPlist();
+  const bm = bestMoves(), br = bestReach();
+  $('#best').innerHTML = `ベスト手数（1人で練習）：<b>${bm ? bm + ' 手' : '―'}</b><br>ベスト到達点：<b class="num">${br > 0n ? fmtCompact(br) : '―'}</b>`;
+  $('#btn-share-best').disabled = !bm && br === 0n;
+  CROWNS.forEach(c => $('#crown-' + c.id).classList.toggle('hidden', digitsOf(br) < c.digits));
+}
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.mode; saveS(); renderSetup(); }));
+$('#n-count').addEventListener('change', () => {
+  const cm = COUNT[S.mode]; if (!cm.key) return;
+  S[cm.key] = clampInt($('#n-count').value, cm.lo, cm.hi, cm.lo); $('#n-count').value = S[cm.key]; saveS(); renderSetup();
+});
+function bindNum(id, key, lo, hi, def){
+  const el = $('#' + id);
+  el.addEventListener('change', () => { S[key] = clampInt(el.value, lo, hi, def); el.value = S[key]; saveS(); });
+}
+bindNum('time', 'time', 0, 60, 30); bindNum('hints', 'hints', 0, 9, 1);
+$('#start').addEventListener('change', () => {          // 表示中の値（有効数字10桁表示）のままなら内部の正確な値を保つ
+  const el = $('#start'), cur = BigInt(S.start);
+  const typed = el.value.trim() === fmtCompact(cur) ? cur : parseBigInput(el.value);
+  S.start = normStart(typed).toString(); saveS(); renderSetup();
+});
+document.querySelectorAll('.tg[data-tg]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.tg; S[k] = TOGGLES[k].next(S[k]); saveS(); renderSetup();
+}));
+document.querySelectorAll('[data-seg]').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (seg.dataset.seg === 'cpuAll') S.cpuLv = S.cpuLv.map(() => b.dataset.v); else S[seg.dataset.seg] = b.dataset.v;
+  saveS(); renderSetup();
+}));
+
+/* ================= 効果音・振動 ================= */
+let ac = null;
+function audio(){
+  try {
+    if (!ac){ const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
+    if (ac && ac.state === 'suspended') ac.resume();
+  } catch(e){}
+  return ac;
+}
+function tone(freq, at, dur, type, vol){
+  const a = audio(); if (!a) return;
+  try {
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol || .14, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .03);
+  } catch(e){}
+}
+const SE = {
+  ok(){   if (!S.se) return; tone(880, 0, .12); tone(1320, .08, .18); },
+  soft(){ if (!S.se) return; tone(440, 0, .14, 'triangle', .12); },
+  miss(){ if (!S.se) return; tone(190, 0, .2, 'sawtooth', .1); tone(130, .13, .3, 'sawtooth', .1); },
+  win(){  if (!S.se) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .13, .32, 'triangle', .15)); tone(1319, .55, .6, 'triangle', .15); },
+};
+const buzz = pat => { if (S.vib && navigator.vibrate) { try { navigator.vibrate(pat); } catch(e){} } };
+addEventListener('pointerdown', () => { if (S.se) audio(); }, { passive:true });
+addEventListener('keydown', () => { if (S.se) audio(); }, { passive:true });
+
+/* ================= シート（設定・統計・共有） ================= */
+let sheetAt = null;
+function openSheet(html, wire){
+  $('#sheetbox').innerHTML = html; $('#sheet').classList.remove('hidden');
+  if (sheetAt === null) sheetAt = performance.now();
+  if (wire) wire($('#sheetbox'));
+}
+function closeSheet(){
+  $('#sheet').classList.add('hidden');
+  if (sheetAt !== null){ if (G && G.deadline) G.deadline += performance.now() - sheetAt; sheetAt = null; }   // 開いていた間は制限時間を止める
+}
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+$('#btn-gear').addEventListener('click', () => openSettings());
+function openSettings(){
+  const vibOk = 'vibrate' in navigator;
+  openSheet(`<h3>設定</h3>
+    <div class="srow"><span>効果音<small>判定と勝敗の音</small></span><button class="tg solo${S.se ? ' on' : ''}" data-t="se">${S.se ? 'ON' : 'OFF'}</button></div>
+    <div class="srow"><span>振動<small>${vibOk ? 'ミスしたとき' : 'この端末・ブラウザでは使えません（iPhoneのSafariは非対応）'}</small></span><button class="tg solo${S.vib && vibOk ? ' on' : ''}" data-t="vib"${vibOk ? '' : ' disabled'}>${S.vib && vibOk ? 'ON' : 'OFF'}</button></div>
+    <div class="srow"><span>言語<small>ほかの言語は準備中です</small></span><button class="tg solo" disabled>日本語</button></div>
+    <div class="btns"><button class="pri" id="sh-close">閉じる</button></div>`, box => {
+    box.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.t; S[k] = !S[k]; saveS();
+      if (k === 'se' && S.se){ audio(); SE.ok(); } if (k === 'vib' && S.vib) buzz(80);
+      openSettings();
+    }));
+    box.querySelector('#sh-close').addEventListener('click', closeSheet);
+  });
+}
+
+/* ================= 統計（日別7日・週別8週） ================= */
+const pad2 = n => String(n).padStart(2, '0');
+const dayKey = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+const weekStart = d => addDays(d, -((d.getDay() + 6) % 7));        // 月曜はじまり
+function loadStats(){
+  let s = {}; try { s = JSON.parse(store.get(KEY_T) || '{}') || {}; } catch(e){}
+  return { all: s.all || {}, days: s.days || {}, weeks: s.weeks || {} };
+}
+function bump(o, moves, reach, best){
+  o.g = (o.g || 0) + 1; o.m = (o.m || 0) + moves;
+  const cur = parseBigInput(o.r || '0') || 0n; if (reach > cur) o.r = reach.toString();
+  if (best > (o.b || 0)) o.b = best;
+}
+function recordStats(g, finished){
+  const hs = g.players.filter(p => !p.cpu), moves = hs.reduce((a, p) => a + p.moves, 0);
+  if (!finished && moves === 0) return;
+  const reach = hs.reduce((a, p) => p.reach > a ? p.reach : a, 0n), best = g.players.length === 1 && finished ? moves : 0;
+  const st = loadStats(), now = new Date(), dk = dayKey(now), wk = dayKey(weekStart(now));
+  bump(st.all, moves, reach, best);
+  bump(st.days[dk] = st.days[dk] || {}, moves, reach, best);
+  bump(st.weeks[wk] = st.weeks[wk] || {}, moves, reach, best);
+  const keep = (o, n) => { Object.keys(o).sort().reverse().slice(n).forEach(k => delete o[k]); };
+  keep(st.days, 7); keep(st.weeks, 8);
+  store.set(KEY_T, JSON.stringify(st));
+}
+const shortNum = n => { const s = n.toString(); return s.length <= 9 ? s : `${s[0]}.${s.slice(1, 4)}e${s.length - 1}`; };
+function openStats(tab){
+  tab = tab || 'day';
+  const st = loadStats(), now = new Date();
+  const row = (label, o, cls) => {
+    const has = o && o.g, r = o && o.r && o.r !== '0' ? shortNum(BigInt(o.r)) : '―';
+    return `<tr class="${cls || ''}"><td>${label}</td><td>${has ? o.g : '―'}</td><td>${has ? o.m : '―'}</td><td class="num">${has ? r : '―'}</td><td>${o && o.b ? o.b : '―'}</td></tr>`;
+  };
+  let rows = '';
+  if (tab === 'day') for (let i = 0; i < 7; i++){ const d = addDays(now, -i); rows += row(i === 0 ? '今日' : i === 1 ? '昨日' : `${d.getMonth() + 1}/${d.getDate()}`, st.days[dayKey(d)]); }
+  else for (let i = 0; i < 8; i++){ const d = addDays(weekStart(now), -7 * i); rows += row(i === 0 ? '今週' : i === 1 ? '先週' : `${d.getMonth() + 1}/${d.getDate()}〜`, st.weeks[dayKey(d)]); }
+  openSheet(`<h3>統計</h3>
+    <div class="split" id="stt-tabs"><button data-t="day" class="${tab === 'day' ? 'on' : ''}">日別（7日）</button><button data-t="week" class="${tab === 'week' ? 'on' : ''}">週別（8週）</button></div>
+    <table class="stt"><tr><th>期間</th><th>回数</th><th>成功<br>手数</th><th>最高<br>到達点</th><th>最多手数<br>（1人）</th></tr>
+      ${row('通算', st.all, 'sum')}${rows}</table>
+    <p style="font-size:12px;color:var(--mut)">最後まで遊んだ回と、1手以上成功して途中でやめた回を数えます。週は月曜はじまり。「成功手数」は人間のプレイヤーの合計です。</p>
+    <div class="btns"><button class="pri" id="sh-close">閉じる</button></div>`, box => {
+    box.querySelectorAll('#stt-tabs button').forEach(b => b.addEventListener('click', () => openStats(b.dataset.t)));
+    box.querySelector('#sh-close').addEventListener('click', closeSheet);
+  });
+}
+$('#btn-stats').addEventListener('click', () => openStats());
+
+/* ================= 共有 ================= */
+function shareUrl(){
+  if (SHARE_URL) return SHARE_URL;
+  try { const l = location; if (/^https?:$/.test(l.protocol) && !/^(localhost|127\.|\[::1\])/.test(l.hostname)) return l.origin + l.pathname.replace(/index\.html$/, ''); } catch(e){}
+  return '';
+}
+function openShare(text){
+  const url = shareUrl(), full = text + ' #ベルトランゲーム' + (url ? '\n' + url : '');
+  const q = encodeURIComponent(text + ' #ベルトランゲーム'), qa = encodeURIComponent(full);
+  const links = [
+    ['X（Twitter）', `https://twitter.com/intent/tweet?text=${q}${url ? '&url=' + encodeURIComponent(url) : ''}`],
+    ['LINE', `https://line.me/R/share?text=${qa}`],
+    ['Bluesky', `https://bsky.app/intent/compose?text=${qa}`],
+  ];
+  openSheet(`<h3>記録を共有</h3><div class="sharetxt">${esc(full)}</div>
+    <div class="sharebtns">
+      ${navigator.share ? '<button id="sh-native">端末の共有メニュー</button>' : ''}
+      ${links.map(([n, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}
+      <button id="sh-copy">文面をコピー</button>
+    </div>
+    <p style="font-size:12px;color:var(--mut);margin-top:10px">共有されるのは上の文面だけです（名前や設定は含まれません）。</p>
+    <div class="btns"><button class="pri" id="sh-close">閉じる</button></div>`, box => {
+    box.querySelector('#sh-close').addEventListener('click', closeSheet);
+    const nat = box.querySelector('#sh-native');
+    if (nat) nat.addEventListener('click', async () => { try { await navigator.share({ text: full }); } catch(e){} });
+    const cp = box.querySelector('#sh-copy');
+    cp.addEventListener('click', async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(full); ok = true; } catch(e){
+        try { const t = document.createElement('textarea'); t.value = full; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch(e2){}
+      }
+      cp.textContent = ok ? 'コピーしました' : 'コピーできませんでした';
+    });
+  });
+}
+$('#btn-share-best').addEventListener('click', () => {
+  const bm = bestMoves(), br = bestReach(), parts = [];
+  if (bm) parts.push(`1人で練習のベスト ${bm}手`); if (br > 0n) parts.push(`ベスト到達点 ${fmtCompact(br)}`);
+  openShare(`ベルトランゲームで素数をつなげました！ ${parts.join('、')}`);
+});
+
+/* ================= ゲーム ================= */
+let G = null;
+const curP = () => G.players[G.cur];
+const alive = () => G.players.filter(p => p.alive);
+const humans = () => G.players.filter(p => !p.cpu).length;
+const humanAlive = () => G.players.some(p => !p.cpu && p.alive);
+const nextAlive = i => { let j = i; do { j = (j + 1) % G.players.length; } while (!G.players[j].alive); return j; };
+const canInput = () => G && !G.over && !G.busy && !curP().cpu;
+const now = () => performance.now();
+
+function startGame(){
+  const start = normStart(S.start);
+  const players = plan().map((q, i) => ({
+    name: (!q.cpu && S.names[i].trim()) || q.def, cpu: q.cpu, level: q.cpu ? effLevel(q.ci) : null,
+    lives: effLives(i), alive: true, hints: S.hints, moves: 0, reach: 0n,
+  }));
+  G = { players, start, prev: start, hist: [{n:start}], cur: 0, over: false, busy: false, typed: '', deadline: null,
+        last: {kind:'start'}, out: [], notes: [], newReach: false, elimMsg: null, shareText: '' };
+  closeSheet();
+  $('#screen-setup').classList.add('hidden'); $('#screen-game').classList.remove('hidden');
+  $('#overlay').classList.add('hidden'); $('#cover').classList.add('hidden');
+  $('#clockbox').classList.toggle('hidden', S.time === 0);
+  window.scrollTo(0, 0);
+  beginTurn(true);
+}
+function backToSetup(){
+  if (G && !G.over){ G.over = true; recordStats(G, false); }
+  ['#overlay', '#cover', '#screen-game'].forEach(s => $(s).classList.add('hidden'));
+  closeSheet();
+  $('#screen-setup').classList.remove('hidden'); renderSetup();
+}
+function startClock(){ G.deadline = S.time > 0 ? now() + S.time * 1000 : null; }
+
+function beginTurn(first){
+  const g = G; if (g.over) return;
+  g.typed = ''; g.hintVal = null; g.busy = false; g.deadline = null; g.elimMsg = null;
+  const p = curP();
+  if (p.cpu){ renderAll(); cpuTurn(); return; }
+  if (!first && S.pause && humans() > 1){            // 端末を回す人のための待機画面（前の数は出さない）
+    g.busy = true; renderAll();
+    $('#cname').textContent = p.name; $('#clast').textContent = coverSummary();
+    $('#cover').classList.remove('hidden'); return;
+  }
+  startClock(); renderAll();
+}
+$('#cgo').addEventListener('click', () => {
+  if (!G || G.over) return;
+  $('#cover').classList.add('hidden'); G.busy = false; startClock(); renderAll();
+});
+
+async function cpuTurn(){
+  const g = G; g.busy = true; g.typed = ''; renderAll();
+  const pick = cpuPick(g.prev, curP().level);
+  await sleep(700 + Math.random() * 900 + pick.toString().length * 40); if (G !== g || g.over) return;
+  while (sheetAt !== null){ await sleep(300); if (G !== g || g.over) return; }
+  g.typed = pick.toString(); renderInput();
+  await sleep(500); if (G !== g || g.over) return;
+  g.busy = false; submit();
+}
+
+function submit(timeout = false){
+  if (!G || G.over || G.busy) return;
+  const g = G;
+  if (timeout) return fail('timeout', null);
+  if (!g.typed) return;
+  const n = BigInt(g.typed);
+  if (n <= g.prev) return fail('small', n);
+  if (n >= g.prev * 2n) return fail('big', n);
+  if (!isPrime(n)) return fail('composite', n);
+  success(n);
+}
+
+function success(n){
+  const g = G, p = curP();
+  p.moves++; g.hist.push({n}); g.prev = n;
+  const notes = [];
+  if (!p.cpu){                                         // 人間の記録だけを更新
+    if (n > p.reach) p.reach = n;
+    const before = bestReach();
+    if (n > before){ store.set(KEY_R, n.toString()); g.newReach = true; }
+    if (before <= UNLOCK && n > UNLOCK){ g.notes.push('CPU「つよすぎ」を解放しました'); notes.push('つよすぎ解放！'); }
+    CROWNS.forEach(c => {
+      if (digitsOf(before) < c.digits && digitsOf(n) >= c.digits){ g.notes.push(`${c.name}の王冠を獲得！（${c.digits}桁に到達）`); notes.push(`${c.name}の王冠！`); }
+    });
+  }
+  g.last = {kind:'ok', name:p.name, n, note:notes.join(' ／ ')};
+  SE.ok();
+  g.cur = nextAlive(g.cur); beginTurn(false);
+}
+
+const JV = { ok:'素数', small:'小さすぎ（前の数以下）', big:'大きすぎ（2倍以上）', composite:'素数ではない', timeout:'時間切れ', pass:'パス' };
+const BAD = new Set(['small','big','composite','timeout']);
+const judgeText = l => l.kind === 'composite' && l.factor ? `素数ではない（${l.factor}の倍数）` : (JV[l.kind] || '');
+
+function fail(reason, n){
+  const g = G, p = curP();
+  const skip = (reason === 'small' && S.smallRule === 'skip') || (reason === 'big' && S.bigRule === 'skip');
+  const base = {kind:reason, name:p.name, n, factor: reason === 'composite' && n !== null ? smallestFactor(n) : null};
+  if (skip){
+    g.typed = ''; g.last = {...base, note:'ノーカウント（もう一度）', soft:true}; SE.soft(); renderAll();
+    if (p.cpu) cpuTurn(); return;
+  }
+  SE.miss(); if (!p.cpu) buzz([160, 70, 160]);
+  p.lives--;
+  if (p.lives > 0){
+    g.typed = ''; g.last = {...base, note:`ライフ −1（残り ${p.lives}）`}; startClock(); renderAll();
+    if (p.cpu) cpuTurn(); return;
+  }
+  eliminate(p, base);
+}
+
+function pass(){
+  if (!canInput() || !S.pass) return;
+  const g = G, p = curP(); if (p.lives <= 1) return;
+  p.lives--;
+  g.last = {kind:'pass', name:p.name, note:`ライフ −1（残り ${p.lives}）`};
+  g.cur = nextAlive(g.cur); beginTurn(false);
+}
+
+function eliminate(p, last){
+  const g = G; p.alive = false; g.out.push(p); g.busy = true; g.deadline = null;
+  last.note = '脱落'; g.last = last; g.elimMsg = `${p.name} は脱落しました`;
+  const left = alive();
+  if (left.length <= 1 || g.players.length === 1){ renderAll(); setTimeout(() => { if (G === g) endGame(); }, 1600); return; }
+  if (S.afterOut === 'reset'){ g.prev = g.start; g.hist.push({reset:true}); last.note += `・前の数は ${fmtCompact(g.start)} に戻ります`; }
+  renderAll();
+  setTimeout(() => { if (G !== g || g.over) return; g.cur = nextAlive(g.cur); beginTurn(false); }, 1800);
+}
+
+function endGame(){
+  const g = G; g.over = true; g.deadline = null; renderAll();
+  recordStats(g, true);
+  const hs = g.players.filter(p => !p.cpu), reach = hs.reduce((a, p) => p.reach > a ? p.reach : a, 0n);
+  const rs = reach > 0n ? fmtCompact(reach) : '';
+  let html, winSE = false;
+  if (g.players.length === 1){
+    const p = g.players[0], rec = p.moves > bestMoves();
+    if (rec) store.set(KEY_B, String(p.moves));
+    winSE = rec || g.newReach;
+    html = `<h3>ゲーム終了</h3><div class="big num">${p.moves} 手</div>
+      <p>到達点：<span class="num">${p.reach > 0n ? esc(fmtCompact(p.reach)) : '―'}</span>${g.newReach ? '　<span class="note">ベスト更新！</span>' : ''}</p>
+      <p>${rec ? '<span class="note">ベスト手数を更新！</span>' : `ベスト手数：${bestMoves()} 手`}</p>`;
+    g.shareText = `ベルトランゲームの1人で練習で ${p.moves}手${rs ? '、' + rs + ' まで' : ''}つなげました！`;
+  } else {
+    const w = alive()[0], order = [w, ...g.out.slice().reverse()].filter(Boolean);
+    winSE = true;
+    html = `<h3>${esc(w.name)} の勝ち</h3>
+      <ol>${order.map(p => `<li>${esc(p.name)}（${p.moves} 手）</li>`).join('')}</ol>`;
+    const nCpu = g.players.length - hs.length;
+    g.shareText = nCpu
+      ? (w.cpu ? `ベルトランゲームのCPU対戦（CPU${nCpu}人）に挑戦！` : `ベルトランゲームでCPU${nCpu}人に勝ちました！`) + (rs ? ` 到達点 ${rs}` : '')
+      : `ベルトランゲームで${g.players.length}人対戦！${rs ? ' 最高到達点 ' + rs : ''}`;
+  }
+  g.notes.forEach(t => { html += `<p class="note">${esc(t)}</p>`; });
+  html += `<div class="btns"><button id="r-menu">メニューへ</button><button id="r-share">共有</button><button class="pri" id="r-again">もう一度</button></div>`;
+  $('#modal').innerHTML = html; $('#overlay').classList.remove('hidden');
+  $('#r-menu').onclick = backToSetup; $('#r-again').onclick = startGame; $('#r-share').onclick = () => openShare(g.shareText);
+  if (winSE) SE.win();
+}
+
+/* ---------- 入力 ---------- */
+function press(d){
+  if (!canInput() || G.typed.length >= INPUT_CAP) return;
+  G.typed = G.typed === '0' ? d : G.typed + d; renderInput();
+}
+const back = () => { if (canInput()){ G.typed = G.typed.slice(0, -1); renderInput(); } };
+const clr = () => { if (canInput()){ G.typed = ''; renderInput(); } };
+function hint(){
+  if (!canInput()) return;
+  const p = curP(); if (p.hints <= 0) return;
+  p.hints--; G.hintVal = randomPrimeIn(G.prev + 1n, G.prev * 2n - 1n);
+  G.last = {kind:'hint', name:p.name, n:G.hintVal, left:p.hints}; renderAll();
+}
+$('#pad').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; b.blur();
+  const k = b.dataset.k; if (k === 'back') back(); else if (k === 'clear') clr(); else press(k);
+});
+$('#say').addEventListener('click', e => { e.currentTarget.blur(); if (canInput()) submit(); });
+$('#pass').addEventListener('click', e => { e.currentTarget.blur(); pass(); });
+$('#hint').addEventListener('click', e => { e.currentTarget.blur(); hint(); });
+$('#btn-menu').addEventListener('click', () => {
+  if (G && !G.over && G.hist.length > 1 && humanAlive()){
+    openSheet(`<h3>対戦をやめますか？</h3><p class="muted">メインメニューに戻ります。ここまでの手数は統計に残ります。</p>
+      <div class="btns"><button id="qc-no" class="pri">続ける</button><button id="qc-yes">やめる</button></div>`, box => {
+      box.querySelector('#qc-no').addEventListener('click', closeSheet);
+      box.querySelector('#qc-yes').addEventListener('click', backToSetup);
+    });
+  } else backToSetup();
+});
+$('#btn-start').addEventListener('click', startGame);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#sheet').classList.contains('hidden')){ closeSheet(); return; }
+  if (!G || G.over || $('#screen-game').classList.contains('hidden')) return;
+  if (!$('#sheet').classList.contains('hidden') || !$('#overlay').classList.contains('hidden') || !$('#cover').classList.contains('hidden')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)){ press(e.key); e.preventDefault(); }
+  else if (e.key === 'Backspace'){ back(); e.preventDefault(); }
+  else if (e.key === 'Escape') clr();
+  else if (e.key === 'Enter'){ if (e.target.tagName !== 'BUTTON'){ if (canInput()) submit(); e.preventDefault(); } }
+  else if (e.key === 'h' || e.key === 'H') hint();
+});
+addEventListener('resize', () => { if (G && !$('#screen-game').classList.contains('hidden')){ renderPrev(); renderInput(); renderJudge(); } });
+
+/* ---------- 残り時間（表示は秒が変わるときだけ更新。10秒を切ると赤） ---------- */
+let shownSec = null;
+setInterval(() => {
+  if (!G || G.over || sheetAt !== null) return;
+  const el = $('#clock'), box = $('#clockbox');
+  if (G.deadline){
+    const ms = G.deadline - now(), sec = Math.max(0, Math.ceil(ms / 1000));
+    if (sec !== shownSec){ shownSec = sec; el.textContent = `残り ${sec} 秒`; box.classList.toggle('low', sec <= 10); }
+    if (ms <= 0){ G.deadline = null; submit(true); }
+  } else if (shownSec !== null){ shownSec = null; el.textContent = '残り ― 秒'; box.classList.remove('low'); }
+}, 200);
+
+/* ---------- 描画 ---------- */
+// 固定サイズの枠に文字数が収まる最大のフォントサイズを選ぶ（枠の大きさは変えない）
+function fitText(el, len, max, min){
+  const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+  let f = max;
+  while (f > min){
+    const perLine = Math.max(1, Math.floor(W / (0.62 * f)));
+    if (Math.ceil(len / perLine) * 1.25 * f <= H) break;
+    f--;
+  }
+  el.style.fontSize = f + 'px';
+}
+function coverSummary(){                               // 回す途中の画面には、数は出さず判定だけ
+  const l = G.last; if (!l || l.kind === 'start' || l.kind === 'hint') return '端末を渡してください';
+  return l.kind === 'pass' ? '前の人：パス' : `前の人の判定：${judgeText(l)}`;
+}
+function renderAll(){ renderPlayers(); renderTurn(); renderPrev(); renderJudge(); renderInput(); renderButtons(); renderHist(); }
+
+function renderPlayers(){
+  $('#players').innerHTML = G.players.map((p, i) =>
+    `<div class="pl${i === G.cur && !G.over && p.alive ? ' cur' : ''}${p.alive ? '' : ' dead'}">${esc(p.name)}　${p.alive ? '♥' + p.lives : '脱落'}</div>`).join('');
+  $('#btn-menu').classList.toggle('emph', !G.over && !humanAlive());
+}
+function renderTurn(){
+  const p = curP(), el = $('#turn'); let cls = '', txt;
+  if (G.over) txt = '終了';
+  else if (G.elimMsg){ txt = G.elimMsg; cls = 'out'; }
+  else if (!humanAlive()){ txt = `観戦中：${p.name}`; cls = 'watch'; }
+  else txt = p.cpu ? `${p.name} が考え中…` : `${p.name} の番`;
+  el.className = cls; $('#turnname').textContent = txt;
+  if (G.over || !G.deadline){ shownSec = null; $('#clock').textContent = '残り ― 秒'; $('#clockbox').classList.remove('low'); }
+}
+function renderPrev(){
+  const s = G.prev.toString(), el = $('#prev');
+  el.textContent = s; fitText(el, s.length, 44, 9);
+  $('#guide').textContent = S.guide ? `範囲：${G.prev + 1n} 〜 ${G.prev * 2n - 1n}` : '';
+}
+function renderJudge(){
+  const l = G.last, j = $('#judge'), cap = $('#jcap'), v = $('#jval'), nt = $('#jnote');
+  j.classList.toggle('hintmode', l.kind === 'hint'); v.style.fontSize = ''; v.className = 'jv';
+  if (l.kind === 'start'){ cap.textContent = '前回の判定結果'; v.textContent = '―'; nt.textContent = 'ゲームスタート'; return; }
+  if (l.kind === 'hint'){
+    cap.textContent = `ヒント（範囲内の素数・残り ${l.left} 回）`; v.textContent = String(l.n); fitText(v, String(l.n).length, 20, 9); return;
+  }
+  cap.textContent = '前回の判定結果'; v.textContent = judgeText(l);
+  if (l.soft) v.classList.add('soft'); else if (BAD.has(l.kind)) v.classList.add('bad');
+  const parts = []; if (l.note) parts.push(l.note);
+  parts.push(l.n != null ? `${l.name}：${l.n}` : l.name);
+  nt.textContent = parts.join('　');
+}
+function renderInput(){
+  const t = $('#typed'), w = $('#warn'), human = !curP().cpu && !G.over;
+  if (!G.typed){
+    t.textContent = human ? '数字を入力' : ''; t.className = 'num' + (human ? ' ph' : ''); t.style.fontSize = ''; w.textContent = ''; return;
+  }
+  t.className = 'num'; t.textContent = G.typed; fitText(t, G.typed.length, 34, 9);
+  const n = BigInt(G.typed); let msg = '', soft = false;
+  if (S.warnSmall && n <= G.prev){ msg = '前の数以下です'; soft = S.smallRule === 'skip'; }
+  else if (S.warnBig && n >= G.prev * 2n){ msg = '2倍以上です'; soft = S.bigRule === 'skip'; }
+  w.textContent = human ? msg : ''; w.classList.toggle('soft', soft);   // ノーカウントの設定なら青（ペナルティなし）
+}
+function renderButtons(){
+  const ok = canInput(), p = curP();
+  document.querySelectorAll('#pad button, #say').forEach(b => b.disabled = !ok);
+  const h = $('#hint'); h.textContent = `ヒント ${p.hints}`; h.disabled = !ok || p.hints <= 0; h.classList.toggle('hidden', S.hints === 0);
+  const ps = $('#pass'); ps.disabled = !ok || p.lives <= 1; ps.classList.toggle('hidden', !S.pass);
+}
+function renderHist(){
+  const el = $('#hist');
+  el.innerHTML = G.hist.slice(-40).map(h => h.reset ? '<span>↺ 戻る</span>' : `<span class="num">${fmtCompact(h.n)}</span>`).join('');
+  el.scrollLeft = el.scrollWidth;
+}
+
+window.__game = { get G(){ return G; }, get S(){ return S; } };   // テスト用
+renderSetup();
+})();
+</script>
+</body>
+</html>
