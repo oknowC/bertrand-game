@@ -93,6 +93,8 @@ summary{cursor:pointer;color:var(--acc);font-size:14px;padding:6px 0}
 .bestbtns{display:flex;justify-content:center;gap:8px;margin-top:4px}
 .mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 18px;font-size:14px;min-height:42px}
 .howto{font-size:14px;color:#333}
+.howto small{font-size:12px;color:var(--mut)}
+.rule{display:block;width:100%;max-width:380px;margin:10px auto 4px}
 .foot{font-size:12px;color:var(--mut);margin:18px 2px 0}
 .muted{color:var(--mut);font-size:14px;margin:6px 0 0}
 .howto p{margin:8px 0}
@@ -222,7 +224,7 @@ button:disabled{opacity:.35;cursor:default}
   <div class="bestbtns"><button class="mini" id="btn-stats">統計</button><button class="mini" id="btn-share-best">記録を共有</button></div>
 
   <h2>ルール</h2>
-  <div class="row"><span class="lb">開始値<small id="start-help"></small></span>
+  <div class="row"><span class="lb">最初の数<small id="start-help"></small></span>
     <input type="text" id="start" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
   <div class="row stack"><div class="lb">範囲外の数<small>押すと「ミス」「ノーカウント（やり直し）」が切り替わります</small></div>
     <div class="split"><button class="tg" data-tg="smallRule"></button><button class="tg" data-tg="bigRule"></button></div></div>
@@ -237,19 +239,23 @@ button:disabled{opacity:.35;cursor:default}
   <div class="row"><span class="lb">手番の前にポーズ<small>複数人で端末を回すとき用（人間が2人以上のとき）</small></span>
     <button class="tg solo" data-tg="pause"></button></div>
   <div class="row stack"><div class="lb">脱落者が出たあとの前の数</div>
-    <div class="split" data-seg="afterOut"><button data-v="keep">そのまま</button><button data-v="reset">開始値に戻す</button></div></div>
+    <div class="split" data-seg="afterOut"><button data-v="keep">そのまま</button><button data-v="reset">最初の数に戻す</button></div></div>
 
   <details class="howto">
     <summary>遊び方</summary>
-    <p>最初の数は <code>2</code>（ルールの「開始値」で変えられます）。順番に、<b>前の数より大きく、前の数の2倍より小さい素数</b>を言います。</p>
-    <p>例：2 → 3 → 5 → 7 まで一本道。7 の次は 11 か 13、11 の次は 13・17・19、13 の次は 17・19・23。</p>
-    <p>「小さすぎ（前の数以下）」「大きすぎ（2倍以上）」「素数ではない」「時間切れ」はミスで、ライフが1減ります。ライフが0になると脱落です。最後まで残った人の勝ち。1人で練習では、何手続けられたかと、どこまで大きな数に到達したかが記録されます。</p>
-    <p><b>はじめての方へ</b>　「範囲外の数」を<b>ノーカウント</b>にして「範囲ガイド」を<b>ON</b>にし、ライフを3にして遊ぶのがおすすめです（最初はこの設定になっています）。慣れたら、ミスにしたりガイドを消したりして難しくしていきましょう。</p>
-    <p><b>ベルトランの仮説</b>（チェビシェフが証明）：n が 2 以上なら、n と 2n の間に素数が必ずあります。だから前の数が何であっても、言える数が必ず存在します。</p>
-    <p><b>開始値</b>：最小は 2、最大はベスト到達点の平方根です（記録が伸びるほど大きな数から始められます）。11桁以上の値は有効数字10桁で表示されます。</p>
-    <p><b>王冠</b>：ベスト到達点が25桁で銅、50桁で銀、100桁で金の王冠が、タイトルの 11・19・37 に付きます。</p>
-    <p><b>右上の歯車</b>から、効果音と振動のON／OFFを切り替えられます。振動はiPhoneのSafariでは使えません。</p>
-    <p><b>CPUの強さ</b>　CPUは人間と同じで、素数かどうかを正確には知りません。「ぱっと見で合成数と分かる数」を避けて、残った数からランダムに選びます。避けきれなかった合成数（たとえば 91 = 7×13）を言うとミスになります。強さは、全員まとめて、または「名前・ライフ」でCPUごとに設定できます。</p>
+    <svg class="rule" viewBox="-12 0 372 132" role="img" aria-label="前の数が11のとき、言えるのは11より大きく22より小さい素数。13、17、19のどれか。" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">
+      <g font-size="12" fill="#6e6e73" font-family="system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif"><text x="20" y="22">前の数</text><text x="328" y="22">2倍</text><text x="20" y="37" font-size="11">含まない</text><text x="328" y="37" font-size="11">含まない</text></g>
+      <text x="20" y="65" fill="#9a9aa0" font-size="15">11</text><text x="48" y="65" fill="#9a9aa0" font-size="14">12</text><text x="76" y="65" font-size="16" font-weight="700" fill="#1d1d1f">13</text><text x="104" y="65" fill="#9a9aa0" font-size="14">14</text><text x="132" y="65" fill="#9a9aa0" font-size="14">15</text><text x="160" y="65" fill="#9a9aa0" font-size="14">16</text><text x="188" y="65" font-size="16" font-weight="700" fill="#1d1d1f">17</text><text x="216" y="65" fill="#9a9aa0" font-size="14">18</text><text x="244" y="65" font-size="16" font-weight="700" fill="#1d1d1f">19</text><text x="272" y="65" fill="#9a9aa0" font-size="14">20</text><text x="300" y="65" fill="#9a9aa0" font-size="14">21</text><text x="328" y="65" fill="#9a9aa0" font-size="15">22</text>
+      <g fill="none" stroke="#1f5fa8" stroke-width="2.5"><circle cx="76" cy="60" r="14"/><circle cx="188" cy="60" r="14"/><circle cx="244" cy="60" r="14"/></g>
+      <path d="M36 84 v8 H312 v-8" fill="none" stroke="#6e6e73" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="174" y="112" font-size="13" fill="#1d1d1f" font-family="system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif">この間の素数だけ言える（例：11 → 13・17・19）</text>
+    </svg>
+    <p>最初の数（デフォルトは2）から始めて、順番に<b>前の数より大きく、前の数の2倍より小さい素数</b>をいいます。<br>間違えた場合や時間切れになった場合はライフが1減少し、ライフが0になったプレイヤーは脱落します。なるべく長く生き残りましょう。</p>
+    <p>最後まで残った人の勝ちです。1人で練習では、何手続けられたかと、どこまで大きな数に到達したかが記録されます。</p>
+    <p><b>ヒント：</b>初めて遊ぶ時は「範囲外の数」を<b>ノーカウント</b>にして「範囲ガイド」を<b>ON</b>にし、ライフを3にして遊ぶのがおすすめです。慣れたら、ミスにしたりガイドを消したりして難しくしていきましょう。最初の数が2のとき、<b>2→3→5→7</b>までは一本道となっています。記録が伸びると最初の数を大きくした状態から始めることができます。(ベスト到達点の平方根まで・11桁以上の場合は有効数字10桁で表示)</p>
+    <p><b>ベルトランの仮説：</b>nが2以上なら、nと2nの間に必ず素数が存在するという定理です(チェビシェフが証明)。このゲームが理論上どこまでも続けられることを保証しています。<br><small>※仕様上の問題から今回は200桁が上限です。</small></p>
+    <p><b>王冠：</b>ベスト到達点が25桁、50桁、100桁の時にタイトルに王冠が増えます。とても難しいですが、ぜひ頑張ってください。</p>
+    <p><b>CPUの強さ</b>　CPUは人間と同じで、素数かどうかを正確には知りません。「ぱっと見で合成数と分かる数」を避けて、残った数からランダムに選びます。強さは、全員まとめて、または「名前・ライフ」でCPUごとに設定できます。</p>
     <table>
       <tr><th>強さ</th><th>避けるもの</th><th>ミスする確率の目安<br>（前の数が 100 / 1000 / 1万 / 100万 のとき）</th></tr>
       <tr><td>よわい</td><td>2と5の倍数。1000以下では3の倍数、49、77</td><td>33% / 68% / 74% / 83%</td></tr>
@@ -257,8 +263,7 @@ button:disabled{opacity:.35;cursor:default}
       <tr><td>つよい</td><td>31までの素数の倍数。10000以下の合成数すべて。さらに3回に1回は必ず素数を言う</td><td>0% / 0% / 23% / 36%</td></tr>
       <tr><td>つよすぎ</td><td>すべて（素数だけを言う）</td><td>常に0%。ベスト到達点が1兆を超えると解放</td></tr>
     </table>
-    <p>キーボード：数字キー／<code>Backspace</code>で1文字消す／<code>Esc</code>でクリア／<code>Enter</code>で回答／<code>H</code>でヒント<br>
-    桁数の上限は200桁ほどです。</p>
+    <p>キーボード：数字キー／<code>Backspace</code>で1文字消す／<code>Esc</code>でクリア／<code>Enter</code>で回答／<code>H</code>でヒント</p>
   </details>
   <p class="foot">記録・統計・設定は、この端末のブラウザ内だけに保存されます。サーバーには送信されません（共有ボタンを押したときだけ、共有文が選んだ共有先に渡ります）。</p>
 </section>
@@ -467,7 +472,7 @@ const bestMoves = () => Number(store.get(KEY_B) || 0) || 0;
 const bestReach = () => { const v = parseBigInput(store.get(KEY_R) || ''); return v === null ? 0n : v; };
 const maxStart = () => { const r = isqrt(bestReach()); return r < 2n ? 2n : r; };
 const cpuUnlocked = () => bestReach() > UNLOCK;
-function normStart(v){                                   // 開始値の正規化：2未満・未入力→2、最大超え→最大
+function normStart(v){                                   // 最初の数の正規化：2未満・未入力→2、最大超え→最大
   let n = typeof v === 'bigint' ? v : parseBigInput(v);
   if (n === null || n < 2n) n = 2n;
   const mx = maxStart(); if (n > mx) n = mx;
@@ -1020,6 +1025,7 @@ function fitText(el, len, max, min){
 }
 function coverSummary(){                               // 回す途中の画面には、数は出さず判定だけ
   const l = G.last; if (!l || l.kind === 'start' || l.kind === 'hint') return '端末を渡してください';
+  if (l.note && l.note.startsWith('脱落')) return '前の人：脱落';
   return l.kind === 'pass' ? '前の人：パス' : `前の人の判定：${judgeText(l)}`;
 }
 function renderAll(){ renderPlayers(); renderTurn(); renderPrev(); renderJudge(); renderInput(); renderButtons(); renderHist(); }
