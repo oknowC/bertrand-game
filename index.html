@@ -290,8 +290,8 @@ button:disabled{opacity:.35;cursor:default}
       <tr><td>よわい</td><td>2と5の倍数。1000以下では3の倍数、49、77</td><td>33% / 68% / 74% / 83%</td></tr>
       <tr><td>ふつう</td><td>13までの素数の倍数。1000以下の合成数すべて</td><td>0% / 33% / 46% / 65%</td></tr>
       <tr><td>つよい</td><td>31までの素数の倍数。10000以下の合成数すべて。さらに3回に1回は必ず素数を言う</td><td>0% / 0% / 23% / 36%</td></tr>
-      <tr><td>つよすぎ</td><td>997までの素数の倍数。1億以下の合成数すべて。さらに5回に4回は必ず素数を言う</td><td>100万までは0%<br>前の数が 1億 / 1兆 / 1京 のとき：<br>7% / 12% / 13%</td></tr>
-      <tr><td>無敵</td><td>すべて（素数だけを言う）</td><td>常に0%。ベスト到達点が1兆を超えると解放</td></tr>
+      <tr><td>つよすぎ</td><td>997までの素数の倍数。1億以下の合成数すべて。さらに20回に19回は必ず素数を言う</td><td>100万までは0%<br>前の数が 1億 / 1兆 / 1京 のとき：<br>2% / 3% / 3%<br>ベスト到達点が1億を超えると解放</td></tr>
+      <tr><td>無敵</td><td>すべて（素数だけを言う）</td><td>常に0%。ベスト到達点が1京を超えると解放</td></tr>
     </table>
     <p data-i18n="howto.keys">キーボード：数字キー／<code>Backspace</code>で1文字消す／<code>Esc</code>でクリア／<code>Enter</code>で回答／<code>H</code>でヒント</p>
     <div class="refs" data-i18n="howto.refs">
@@ -426,7 +426,7 @@ function bigLog2(n){                         // BigInt の log2（巨大数で�
    よわい : 2・5の倍数は常に避ける／1000以下では3の倍数も避ける／49と77も避ける
    ふつう : 13までの素数(2,3,5,7,11,13)の倍数は常に避ける／1000以下の合成数は全部避ける
    つよい : 31までの素数の倍数は常に避ける／10000以下の合成数は全部避ける／さらに3回に1回は必ず素数を言う
-   つよすぎ: 997までの素数の倍数は常に避ける／1億以下の合成数は全部避ける／さらに5回に4回は必ず素数を言う
+   つよすぎ: 997までの素数の倍数は常に避ける／1億以下の合成数は全部避ける／さらに20回に19回は必ず素数を言う
    無敵   : 完全に正確（素数だけを選ぶ）  ※内部ID 'max'（保存済みの設定との互換のため、旧「つよすぎ」のIDを引き継ぐ） */
 const PRIMES_997 = (() => { const a = []; for (let i = 2; i <= 997; i++){ let ok = true; for (let j = 2; j * j <= i; j++) if (i % j === 0){ ok = false; break; } if (ok) a.push(BigInt(i)); } return a; })();
 const CPU_LEVELS = {
@@ -435,7 +435,7 @@ const CPU_LEVELS = {
   hard:   { always:[2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n],     mult3Limit:0n,    avoid:[],        known:10000n },
   xhard:  { always:PRIMES_997,                                    mult3Limit:0n,    avoid:[],        known:100000000n },
 };
-const SURE_PRIME = { hard: 1 / 3, xhard: 4 / 5 };    // この確率で、迷わず素数を言う
+const SURE_PRIME = { hard: 1 / 3, xhard: 19 / 20 };    // この確率で、迷わず素数を言う
 function cpuLikes(n, lv){                    // CPUがその数を「素数っぽい」と思うか
   if (lv === 'max') return isPrime(n);
   const c = CPU_LEVELS[lv];
@@ -448,7 +448,7 @@ function cpuLikes(n, lv){                    // CPUがその数を「素数っ�
 function cpuPick(prev, lv){                  // 窓 (prev, 2prev) から「素数っぽい」数を一様に選ぶ
   const lo = prev + 1n, hi = prev * 2n - 1n;
   if (lv === 'max') return randomPrimeIn(lo, hi);
-  if (SURE_PRIME[lv] && Math.random() < SURE_PRIME[lv]) return randomPrimeIn(lo, hi);   // つよい：3回に1回／つよすぎ：5回に4回は必ず素数を言う
+  if (SURE_PRIME[lv] && Math.random() < SURE_PRIME[lv]) return randomPrimeIn(lo, hi);   // つよい：3回に1回／つよすぎ：20回に19回は必ず素数を言う
   const span = hi - lo + 1n;
   if (span <= 30000n){
     const c = []; for (let x = lo; x <= hi; x++) if (cpuLikes(x, lv)) c.push(x);
@@ -496,7 +496,7 @@ function parseBigInput(t){                   // "12345" / "1,234" / "1.234567890
 const $ = s => document.querySelector(s);
 const KEY_S = 'bertrand.settings.v3', KEY_B = 'bertrand.best.v1', KEY_R = 'bertrand.reach.v1', KEY_T = 'bertrand.stats.v1', KEY_H = 'bertrand.history.v1';
 const SHARE_URL = 'https://oknowc.github.io/bertrand-game/';               // 公開URLが決まったらここに入れると、共有文の末尾に付く（空なら、公開ページ上で開いたときだけ自動で付く）
-const UNLOCK = 10n ** 12n;          // これを超えると「無敵」解放
+const UNLOCKS = { xhard: 10n ** 8n, max: 10n ** 16n };   // ベスト到達点がこれを超えると解放（つよすぎ：1億、無敵：1京）
 const CROWNS = [                    // ベスト到達点の桁数で付く王冠（タイトルの 11 / 19 / 37 の上）
   { id:'bronze', digits:25,  name:'銅' },
   { id:'silver', digits:50,  name:'銀' },
@@ -519,7 +519,8 @@ const clampInt = (v, lo, hi, d) => { v = parseInt(v, 10); return isNaN(v) ? d : 
 const bestMoves = () => Number(store.get(KEY_B) || 0) || 0;
 const bestReach = () => { const v = parseBigInput(store.get(KEY_R) || ''); return v === null ? 0n : v; };
 const maxStart = () => { const r = isqrt(bestReach()); return r < 2n ? 2n : r; };
-const cpuUnlocked = () => bestReach() > UNLOCK;
+const lvOpen = id => !UNLOCKS[id] || bestReach() > UNLOCKS[id];
+const openLevels = () => LV_ORDER.filter(lvOpen);
 function normStart(v){                                   // 最初の数の正規化：2未満・未入力→2、最大超え→最大
   let n = typeof v === 'bigint' ? v : parseBigInput(v);
   if (n === null || n < 2n) n = 2n;
@@ -580,7 +581,7 @@ const EN = {
   '{a}を減らす':'Decrease {a}', '{a}を増やす':'Increase {a}', 'ライフ':'Lives', '基本ライフ':'Base lives', '全員の初期値（1〜9）':'Starting value for everyone (1–9)',
   '{a}の強さ（押すと切り替え）':'{a}: strength (tap to change)', '名前':'Name',
   '最小 2・最大 {m}（ベスト到達点の平方根まで）':'Min 2 · Max {m} (up to the square root of your best reach)',
-  '「無敵」は、ベスト到達点が1兆を超えると解放されます':'"Invincible" unlocks when your best reach exceeds 1 trillion',
+  '「無敵」は、ベスト到達点が1京を超えると解放されます':'"Invincible" unlocks when your best reach exceeds 10 quadrillion (10^16)', '「つよすぎ」は、ベスト到達点が1億を超えると解放されます':'"Very strong" unlocks when your best reach exceeds 100 million',
   'ベスト手数（1人で練習）：':'Best moves (solo): ', 'ベスト到達点：':'Best reach: ',
   '前の数以下':'Number ≤ previous', '2倍以上':'Number ≥ 2× previous', 'ミス':'Miss', 'ノーカウント':'No count',
   '前以下を警告':'Warn if ≤ previous', '2倍以上を警告':'Warn if ≥ 2×',
@@ -618,7 +619,7 @@ const EN = {
   // ---- ゲーム中 ----
   '一時停止中':'Paused', '画面を離れたので、時間を止めました。':'The timer was stopped because you left the screen.', '再開':'Resume',
   '対戦をやめますか？':'Quit this game?', 'メインメニューに戻ります。ここまでの手数は統計に残ります。':'You will return to the main menu. Your moves so far are kept in your stats.', '続ける':'Continue', 'やめる':'Quit',
-  'CPU「無敵」を解放しました':'CPU "Invincible" unlocked!', '無敵解放！':'Invincible unlocked!',
+  'CPU「無敵」を解放しました':'CPU "Invincible" unlocked!', '無敵解放！':'Invincible unlocked!', 'CPU「つよすぎ」を解放しました':'CPU "Very strong" unlocked!', 'つよすぎ解放！':'Very strong unlocked!',
   '銅':'bronze', '銀':'silver', '金':'gold', '{c}の王冠を獲得！（{d}桁に到達）':'Earned the {c} crown! (reached {d} digits)', '{c}の王冠！':'{c} crown!', ' ／ ':' / ',
   '素数':'Prime', '小さすぎ（前の数以下）':'Too small (≤ previous number)', '大きすぎ（2倍以上）':'Too large (≥ 2× previous)', '素数ではない':'Not prime',
   '時間切れ':'Time up', '素数ではない（{f}の倍数）':'Not prime (multiple of {f})',
@@ -643,8 +644,8 @@ const EN_HTML = {
       <tr><td>Weak</td><td>Multiples of 2 and 5. Up to 1,000: multiples of 3, 49 and 77</td><td>33% / 68% / 74% / 83%</td></tr>
       <tr><td>Normal</td><td>Multiples of primes up to 13. All composites up to 1,000</td><td>0% / 33% / 46% / 65%</td></tr>
       <tr><td>Strong</td><td>Multiples of primes up to 31. All composites up to 10,000. Also, 1 time in 3 it always says a prime</td><td>0% / 0% / 23% / 36%</td></tr>
-      <tr><td>Very strong</td><td>Multiples of primes up to 997. All composites up to 100 million. Also, 4 times in 5 it always says a prime</td><td>0% up to 1,000,000<br>When the previous number is 100 million / 1 trillion / 10 quadrillion:<br>7% / 12% / 13%</td></tr>
-      <tr><td>Invincible</td><td>Everything (only says primes)</td><td>Always 0%. Unlocks when your best reach exceeds 1 trillion</td></tr>`,
+      <tr><td>Very strong</td><td>Multiples of primes up to 997. All composites up to 100 million. Also, 19 times in 20 it always says a prime</td><td>0% up to 1,000,000<br>When the previous number is 100 million / 1 trillion / 10 quadrillion:<br>2% / 3% / 3%<br>Unlocks when your best reach exceeds 100 million</td></tr>
+      <tr><td>Invincible</td><td>Everything (only says primes)</td><td>Always 0%. Unlocks when your best reach exceeds 10 quadrillion</td></tr>`,
   'howto.keys':`Keyboard: digit keys / <code>Backspace</code> deletes one digit / <code>Esc</code> clears / <code>Enter</code> submits / <code>H</code> for a hint`,
   'howto.refs':`<p><b>References</b><br><small>* These are not definitive sources — just examples the creator found with a quick web search.</small></p>
       <ul>
@@ -698,7 +699,7 @@ function plan(){                                   // この設定で遊ぶプ�
   return Array.from({length:S.vsN}, (_, i) => ({cpu:false, def:tr('プレイヤー{n}', { n: i + 1 })}));
 }
 const effLives = i => Math.min(9, Math.max(1, S.lives + S.hand[i]));
-const effLevel = ci => { const v = S.cpuLv[ci]; return v === 'max' && !cpuUnlocked() ? 'xhard' : v; };
+const effLevel = ci => { const v = S.cpuLv[ci]; return lvOpen(v) ? v : openLevels().pop(); };   // 解放前の強さは、いま選べる一番強いものとして扱う
 
 const COUNT = {
   solo:{ key:null,   lo:1, hi:1, label:'人数（1人で練習）' },
@@ -724,7 +725,7 @@ function renderPlist(){
       row.appendChild(mk('div', 'cn', q.def));
       const lb = mk('button', 'lvbtn', lvn(effLevel(q.ci))); lb.setAttribute('aria-label', tr('{a}の強さ（押すと切り替え）', { a: q.def }));
       lb.addEventListener('click', () => {
-        const order = cpuUnlocked() ? LV_ORDER : LV_ORDER.slice(0, 4), cur = order.indexOf(effLevel(q.ci));
+        const order = openLevels(), cur = order.indexOf(effLevel(q.ci));
         S.cpuLv[q.ci] = order[(cur + 1) % order.length]; saveS(); renderSetup();
       });
       row.appendChild(lb);
@@ -738,8 +739,7 @@ function renderPlist(){
   });
 }
 function renderSetup(){
-  const unlocked = cpuUnlocked();
-  S.cpuLv = S.cpuLv.map(v => v === 'max' && !unlocked ? 'xhard' : v);
+  S.cpuLv = S.cpuLv.map(v => lvOpen(v) ? v : openLevels().pop());
   const st = normStart(S.start), mx = maxStart(); S.start = st.toString(); saveS();
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
   const cm = COUNT[S.mode], ce = $('#n-count');
@@ -752,9 +752,11 @@ function renderSetup(){
     b.textContent = (t.label ? tr(t.label) + '\n' : '') + tr(t.text(v)); b.classList.toggle('on', !!t.on(v));
   });
   $('#cpu-row').classList.toggle('hidden', S.mode !== 'cpu');
-  const mb = document.querySelector('[data-seg="cpuAll"] [data-v="max"]');
-  mb.disabled = !unlocked; mb.textContent = unlocked ? tr('無敵') : tr('無敵') + ' 🔒';
-  $('#cpu-help').textContent = unlocked ? '' : tr('「無敵」は、ベスト到達点が1兆を超えると解放されます');
+  ['xhard', 'max'].forEach(id => {
+    const b = document.querySelector(`[data-seg="cpuAll"] [data-v="${id}"]`), o = lvOpen(id);
+    b.disabled = !o; b.textContent = lvn(id) + (o ? '' : ' 🔒');
+  });
+  $('#cpu-help').textContent = ['xhard', 'max'].filter(id => !lvOpen(id)).map(id => tr(id === 'max' ? '「無敵」は、ベスト到達点が1京を超えると解放されます' : '「つよすぎ」は、ベスト到達点が1億を超えると解放されます')).join(' ');
   const act = S.cpuLv.slice(0, S.cpuN);
   document.querySelectorAll('[data-seg="cpuAll"] button').forEach(b => b.classList.toggle('on', act.every(v => v === b.dataset.v)));
   document.querySelectorAll('[data-seg="afterOut"] button').forEach(b => b.classList.toggle('on', b.dataset.v === S.afterOut));
@@ -1172,7 +1174,9 @@ function success(n){
     if (n > p.reach) p.reach = n;
     const before = bestReach();
     if (n > before){ store.set(KEY_R, n.toString()); g.newReach = true; }
-    if (before <= UNLOCK && n > UNLOCK){ g.notes.push(tr('CPU「無敵」を解放しました')); notes.push(tr('無敵解放！')); }
+    for (const id of ['xhard', 'max']) if (before <= UNLOCKS[id] && n > UNLOCKS[id]){
+      g.notes.push(tr(id === 'max' ? 'CPU「無敵」を解放しました' : 'CPU「つよすぎ」を解放しました')); notes.push(tr(id === 'max' ? '無敵解放！' : 'つよすぎ解放！'));
+    }
     CROWNS.forEach(c => {
       if (digitsOf(before) < c.digits && digitsOf(n) >= c.digits){ g.notes.push(tr('{c}の王冠を獲得！（{d}桁に到達）', { c: tr(c.name), d: c.digits })); notes.push(tr('{c}の王冠！', { c: tr(c.name) })); }
     });
