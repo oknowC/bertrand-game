@@ -188,6 +188,7 @@ button:disabled{opacity:.35;cursor:default}
 .modal .btns button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .modal .primary{margin:16px 0 0}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sub);font-size:15px}
+.cm{font-style:normal;font-family:system-ui,-apple-system,'Hiragino Sans',sans-serif;display:inline-block;width:.3em;text-align:center;overflow:visible}
 .srow.stack{display:block}
 .srow.stack .split{margin-top:8px}
 .srow small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
@@ -550,6 +551,8 @@ let S = (() => {
 })();
 const saveS = () => store.set(KEY_S, JSON.stringify(S));
 const fmtGroup = str => groupDigits(str, S.group);     // 設定した桁ごとに「,」を入れる（表示用）
+const fmtGroupHTML = str => fmtGroup(str).replace(/,/g, '<i class="cm">,</i>');   // 等幅フォントでは「,」が広すぎるので、幅を細くした表示用（数字だけの文字列に使う）
+const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.length - c + c * 0.45; };   // 文字数の目安（「,」は細いので0.45文字分）
 
 /* ================= 言語（日本語 / English） =================
    画面の文言は日本語の文を「キー」にして、英語は EN から引く（tr）。EN にない文は日本語のまま出る。
@@ -604,7 +607,8 @@ const EN = {
   'もう一度押すと消去':'Tap again to clear', '履歴を消す':'Clear history',
   // ---- 共有 ----
   '#ベルトランゲーム':'#BertrandGame', 'X（Twitter）':'X (Twitter)', '共有カード':'Share card',
-  '画像は、保存して投稿に添付してください（画像を長押しで保存もできます）。「端末の共有メニュー」なら、画像と文面をまとめて渡せます。':'Save the image and attach it to your post (you can also press and hold the image to save it). "Share via device" passes the image and text together.',
+  'XやBlueskyのボタンは、カード画像をコピーしてから投稿画面を開きます。投稿欄に貼り付けてください。「端末の共有メニュー」なら、画像と文面をまとめて渡せます。画像を長押しで保存もできます。':'The X and Bluesky buttons copy the card image and then open the post screen: paste it into the post box. "Share via device" passes the image and text together. You can also press and hold the image to save it.',
+  '画像をコピー':'Copy image', 'カード画像をコピーしました。投稿欄に貼り付けてください。':'Card image copied. Paste it into the post box.', 'カード画像をコピーできませんでした。「画像を保存」で保存して、添付してください。':'Could not copy the card image. Use "Save image" and attach it.',
   '端末の共有メニュー':'Share via device', '画像を保存':'Save image', '文面をコピー':'Copy text', '保存できませんでした':'Could not save', 'コピーしました':'Copied', 'コピーできませんでした':'Could not copy',
   '共有されるのは、上の文面とカード画像だけです（名前は含まれません。カードにはモード・制限時間・ライフ数が載ります）。':'Only the text above and the card image are shared (your name is not included; the card shows the mode, time limit and number of lives).',
   '到達点':'Reach', '手数':'Moves', 'モード':'Mode', '制限時間':'Time limit', 'ベスト到達点':'Best reach', 'ベスト手数':'Best moves', '記録':'Records', 'これまでのベスト':'All-time best',
@@ -924,9 +928,9 @@ function openHistory(confirmClear){
   const rows = list.slice(0, 50).map(e => {
     const d = new Date(e.t), when = `${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     const mode = e.m === 'cpu' ? tr('CPU対戦（{lv}）', { lv: Array.isArray(e.lv) ? lvRange(e.lv) : e.lv }) : e.m === 'vs' ? tr('誰かと対戦（{n}人）', { n: e.n }) : tr(MODE_NAME.solo);
-    const r = e.r && e.r !== '0' ? fmtGroup(BigInt(e.r).toString().length <= 10 ? e.r : shortNum(BigInt(e.r))) : '―';
+    const r = e.r && e.r !== '0' ? fmtGroupHTML(BigInt(e.r).toString().length <= 10 ? e.r : shortNum(BigInt(e.r))) : '―';
     return `<div class="hrow"><div class="h1"><span>${esc(when)}${tr('　')}<b>${esc(mode)}</b></span><span class="ho ${e.o}">${tr(OUT_NAME[e.o] || '')}</span></div>
-      <div class="h2">${tr('手数 {mv}　到達点 {r}　{t}・ライフ{li}', { mv: e.mv, r: `<span class="num">${esc(r)}</span>`, t: e.ti ? tr('{n}秒', { n: e.ti }) : tr('制限なし'), li: e.li })}</div></div>`;
+      <div class="h2">${tr('手数 {mv}　到達点 {r}　{t}・ライフ{li}', { mv: e.mv, r: `<span class="num">${r}</span>`, t: e.ti ? tr('{n}秒', { n: e.ti }) : tr('制限なし'), li: e.li })}</div></div>`;
   }).join('');
   openSheet(`<h3>${tr('統計')}</h3>
     <div class="split" id="stt-tabs"><button data-t="day">${tr('日別（7日）')}</button><button data-t="week">${tr('週別（8週）')}</button><button data-t="hist" class="on">${tr('履歴')}</button></div>
@@ -950,6 +954,24 @@ function shareUrl(){
 /* ---------- 共有カード（画像）：上に到達点と手数、下にモード・秒数・ライフ数、一番下にゲーム名 ---------- */
 const CARD_FONT = 'system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
 const CARD_MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+function drawLogo(x, left, top, size){                    // アイコン（assets/icon.svg と同じ絵：19 と 37 の円と矢印）を canvas で描く
+  const k = size / 220;
+  x.save(); x.translate(left, top); x.scale(k, k); x.translate(-118, 39);
+  x.beginPath(); x.rect(118, -39, 220, 220); x.clip();
+  x.strokeStyle = '#1d1d1f'; x.fillStyle = '#1d1d1f'; x.lineWidth = 4; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath(); x.arc(160, 92, 34, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.arc(284, 58, 46, 0, Math.PI * 2); x.stroke();
+  const head = (ex, ey, dx, dy) => {                        // 矢じり（SVG の marker と同じ大きさ）
+    x.save(); x.translate(ex, ey); x.rotate(Math.atan2(dy, dx)); x.scale(2.4, 2.4); x.translate(-8, -5);
+    x.beginPath(); x.moveTo(0, 0); x.lineTo(10, 5); x.lineTo(0, 10); x.closePath(); x.fill(); x.restore();
+  };
+  x.stroke(new Path2D('M69 92 Q96 40 138 67')); head(138, 67, 42, 27);
+  x.stroke(new Path2D('M182 66 Q206 4 248 28')); head(248, 28, 42, 24);
+  const g = x.createLinearGradient(314, 0, 414, 0); g.addColorStop(0, 'rgba(29,29,31,1)'); g.addColorStop(1, 'rgba(29,29,31,0)');
+  x.strokeStyle = g; x.lineWidth = 4.5; x.stroke(new Path2D('M314 23 Q345 -72 402 -40'));
+  x.fillStyle = '#1d1d1f'; x.textAlign = 'center'; x.font = `700 25px ${CARD_MONO}`; x.fillText('19', 160, 100); x.font = `700 32px ${CARD_MONO}`; x.fillText('37', 284, 69);
+  x.restore();
+}
 function makeCard(info){                                 // info: { reach, moves, rcap, mcap, lower:[[見出し, 値], …] }
   const W = 1200, H = 630, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
@@ -972,13 +994,24 @@ function makeCard(info){                                 // info: { reach, moves
     x.fillStyle = '#6e6e73'; x.font = `600 28px ${CARD_FONT}`; x.fillText(cap, cols[i], 400);
     x.fillStyle = '#1d1d1f'; fit(val, `700 $px ${CARD_FONT}`, 44, widths[i], 24); x.fillText(val, cols[i], 458);
   });
-  // 一番下：ゲーム名
-  x.textAlign = 'center'; x.fillStyle = '#1f5fa8'; x.font = `700 52px ${CARD_FONT}`;
+  // 一番下：ロゴ（ゲームアイコン）とゲーム名
+  x.textAlign = 'left'; x.fillStyle = '#1f5fa8'; x.font = `700 52px ${CARD_FONT}`;
   if ('letterSpacing' in x) x.letterSpacing = '4px';
-  x.fillText(tr('ベルトランゲーム'), W / 2, 570);
+  const title = tr('ベルトランゲーム'), icon = 104, gap = 14, tw = x.measureText(title).width, left = Math.round((W - (icon + gap + tw)) / 2);
+  drawLogo(x, left, 514, icon);          // 絵の縦の中心が、文字の中心（約552）に来る位置
+  x.fillStyle = '#1f5fa8'; x.font = `700 52px ${CARD_FONT}`; if ('letterSpacing' in x) x.letterSpacing = '4px';
+  x.fillText(title, left + icon + gap, 570);
+  if ('letterSpacing' in x) x.letterSpacing = '0px';
   return cv;
 }
 const ms0 = m => Number(m) || 0;
+async function copyCard(cv){                              // カード画像をクリップボードへ（Xなどの投稿欄に貼り付けられるように）
+  try {
+    if (!(navigator.clipboard && window.ClipboardItem)) return false;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': cardBlob(cv).then(b => { if (!b) throw new Error('no blob'); return b; }) })]);
+    return true;
+  } catch(e){ return false; }
+}
 function cardBlob(cv){ return new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch(e){ res(null); } }); }
 function openShare(text, info){
   const tag = tr('#ベルトランゲーム'), url = shareUrl(), full = text + ' ' + tag + (url ? '\n' + url : '');
@@ -992,12 +1025,13 @@ function openShare(text, info){
   if (info){ try { cv = makeCard(info); png = cv.toDataURL('image/png'); } catch(e){ cv = null; } }
   const fileShare = !!(navigator.share && navigator.canShare && typeof File === 'function');
   openSheet(`<h3>${tr('記録を共有')}</h3>${png ? `<img class="cardimg" src="${png}" alt="${tr('共有カード')}">
-      <div class="cardnote">${tr('画像は、保存して投稿に添付してください（画像を長押しで保存もできます）。「端末の共有メニュー」なら、画像と文面をまとめて渡せます。')}</div>` : ''}
+      <div class="cardnote">${tr('XやBlueskyのボタンは、カード画像をコピーしてから投稿画面を開きます。投稿欄に貼り付けてください。「端末の共有メニュー」なら、画像と文面をまとめて渡せます。画像を長押しで保存もできます。')}</div><div class="cardnote" id="sh-status"></div>` : ''}
     <div class="sharetxt">${esc(full)}</div>
     <div class="sharebtns">
       ${navigator.share ? `<button id="sh-native">${tr('端末の共有メニュー')}</button>` : ''}
       ${png ? `<button id="sh-img">${tr('画像を保存')}</button>` : ''}
-      ${links.map(([n, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}
+      ${png && window.ClipboardItem ? `<button id="sh-copyimg">${tr('画像をコピー')}</button>` : ''}
+      ${links.map(([n, h], i) => `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer"${png && i !== 1 ? ' data-img="1"' : ''}>${n}</a>`).join('')}
       <button id="sh-copy">${tr('文面をコピー')}</button>
     </div>
     <p style="font-size:12px;color:var(--mut);margin-top:10px">${tr('共有されるのは、上の文面とカード画像だけです（名前は含まれません。カードにはモード・制限時間・ライフ数が載ります）。')}</p>
@@ -1012,6 +1046,11 @@ function openShare(text, info){
         else await navigator.share({ text: full });
       } catch(e){}
     });
+    const stat = box.querySelector('#sh-status');
+    const say = ok => { if (stat) stat.textContent = ok ? tr('カード画像をコピーしました。投稿欄に貼り付けてください。') : tr('カード画像をコピーできませんでした。「画像を保存」で保存して、添付してください。'); };
+    box.querySelectorAll('a[data-img]').forEach(a => a.addEventListener('click', () => { copyCard(cv).then(say); }));
+    const ci = box.querySelector('#sh-copyimg');
+    if (ci) ci.addEventListener('click', async () => { say(await copyCard(cv)); });
     const im = box.querySelector('#sh-img');
     if (im) im.addEventListener('click', async () => {
       const blob = await cardBlob(cv); if (!blob){ im.textContent = tr('保存できませんでした'); return; }
@@ -1351,15 +1390,15 @@ function renderTurn(){
 }
 function renderPrev(){
   const s = fmtGroup(G.prev.toString()), el = $('#prev');
-  el.textContent = s; fitText(el, s.length, 44, 9);
-  $('#guide').textContent = S.guide ? tr('範囲：{a} 〜 {b}', { a: fmtGroup(G.prev + 1n), b: fmtGroup(G.prev * 2n - 1n) }) : '';
+  el.innerHTML = fmtGroupHTML(G.prev.toString()); fitText(el, effLen(s), 44, 9);
+  $('#guide').innerHTML = S.guide ? tr('範囲：{a} 〜 {b}', { a: fmtGroupHTML(G.prev + 1n), b: fmtGroupHTML(G.prev * 2n - 1n) }) : '';
 }
 function renderJudge(){
   const l = G.last, j = $('#judge'), cap = $('#jcap'), v = $('#jval'), nt = $('#jnote');
   j.classList.toggle('hintmode', l.kind === 'hint'); v.style.fontSize = ''; v.className = 'jv';
   if (l.kind === 'start'){ cap.textContent = tr('前回の判定結果'); v.textContent = '―'; nt.textContent = tr('ゲームスタート'); return; }
   if (l.kind === 'hint'){
-    cap.textContent = tr('ヒント（範囲内の素数・残り {n} 回）', { n: l.left }); v.textContent = fmtGroup(l.n); fitText(v, v.textContent.length, 20, 9); return;
+    cap.textContent = tr('ヒント（範囲内の素数・残り {n} 回）', { n: l.left }); v.innerHTML = fmtGroupHTML(l.n); fitText(v, effLen(v.textContent), 20, 9); return;
   }
   cap.textContent = tr('前回の判定結果'); v.textContent = judgeText(l);
   if (l.soft) v.classList.add('soft'); else if (BAD.has(l.kind)) v.classList.add('bad');
@@ -1372,7 +1411,7 @@ function renderInput(){
   if (!G.typed){
     t.textContent = human ? tr('数字を入力') : ''; t.className = 'num' + (human ? ' ph' : ''); t.style.fontSize = ''; w.textContent = ''; return;
   }
-  t.className = 'num'; t.textContent = fmtGroup(G.typed); fitText(t, t.textContent.length, 34, 9);
+  t.className = 'num'; t.innerHTML = fmtGroupHTML(G.typed); fitText(t, effLen(t.textContent), 34, 9);
   const n = BigInt(G.typed); let msg = '', soft = false;
   if (S.warnSmall && n <= G.prev){ msg = tr('前の数以下です'); soft = S.smallRule === 'skip'; }
   else if (S.warnBig && n >= G.prev * 2n){ msg = tr('2倍以上です'); soft = S.bigRule === 'skip'; }
@@ -1386,7 +1425,7 @@ function renderButtons(){
 }
 function renderHist(){
   const el = $('#hist');
-  el.innerHTML = G.hist.slice(-40).map(h => h.reset ? `<span>${tr('↺ 戻る')}</span>` : `<span class="num">${fmtGroup(fmtCompact(h.n))}</span>`).join('');
+  el.innerHTML = G.hist.slice(-40).map(h => h.reset ? `<span>${tr('↺ 戻る')}</span>` : `<span class="num">${fmtGroupHTML(fmtCompact(h.n))}</span>`).join('');
   el.scrollLeft = el.scrollWidth;
 }
 
