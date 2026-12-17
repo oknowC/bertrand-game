@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>ベルトランゲーム</title>
@@ -28,11 +30,22 @@
 <meta name="twitter:description" content="前の数より大きく、2倍より小さい素数を言い継ぐ、素数リレーのブラウザゲーム。">
 <meta name="twitter:image" content="https://oknowc.github.io/bertrand-game/og.png">
 <style>
-:root{--ink:#1d1d1f;--mut:#6e6e73;--line:#c8c8ce;--sub:#f2f2f4;--acc:#1f5fa8;--bad:#b3261e}
+:root{color-scheme:light dark;--bg:#fff;--ink:#1d1d1f;--ink2:#333;--mut:#6e6e73;--line:#c8c8ce;--sub:#f2f2f4;--acc:#1f5fa8;--acct:#1f5fa8;--bad:#b3261e;--badf:#b3261e;
+  --tint:#fdecea;--deadb:#e6b8b4;--ph:#b5b5ba;--press:#e2e2e6;--veil:rgba(255,255,255,.92);--veil2:rgba(255,255,255,.94)}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f0f11;--ink:#ececf0;--ink2:#d4d4da;--mut:#9b9ba3;--line:#3b3b42;--sub:#1c1c20;--acc:#2f6bbd;--acct:#6aa6f2;--bad:#ff8b82;--badf:#b3261e;
+    --tint:#3a1816;--deadb:#6b2f2b;--ph:#5c5c64;--press:#2c2c32;--veil:rgba(15,15,17,.92);--veil2:rgba(15,15,17,.94)}
+  svg [fill="#1d1d1f"]{fill:var(--ink)}
+  svg [stroke="#1d1d1f"]{stroke:var(--ink)}
+  svg [fill="#6e6e73"]{fill:var(--mut)}
+  svg [stroke="#6e6e73"]{stroke:var(--mut)}
+  svg [stroke="#1f5fa8"]{stroke:var(--acct)}
+  svg [fill="#1f5fa8"]{fill:var(--acct)}
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0}
-body{background:#fff;color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.5}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.5}
 button,input{font:inherit;color:inherit}
 button{touch-action:manipulation;cursor:pointer}
 .hidden{display:none!important}
@@ -41,7 +54,7 @@ button{touch-action:manipulation;cursor:pointer}
 .num{font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 
 /* 設定ボタン（メインメニューとゲーム画面の右上に被せる） */
-#btn-gear{position:fixed;top:calc(6px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;z-index:5;padding:0;color:var(--mut)}
+#btn-gear{position:fixed;top:calc(6px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--veil2);display:grid;place-items:center;z-index:5;padding:0;color:var(--mut)}
 #btn-gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- メインメニュー ---------- */
@@ -52,7 +65,7 @@ h1{text-align:center;font-size:30px;margin:4px 0 6px;letter-spacing:.04em}
 h2{font-size:15px;margin:20px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 #modes button{padding:12px 4px;font-size:14px}
 .cnt{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:14px}
-input[type=number],input[type=text]{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:9px 8px;background:#fff;width:64px;text-align:center}
+input[type=number],input[type=text]{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:9px 8px;background:var(--bg);width:64px;text-align:center}
 input[type=text]{width:100%;text-align:left}
 input#start{width:160px;text-align:right}
 input:disabled{background:var(--sub);color:var(--mut)}
@@ -64,17 +77,17 @@ input:disabled{background:var(--sub);color:var(--mut)}
 .split{display:flex;width:100%}
 .split.auto{width:auto;flex-shrink:0}
 .split.auto button{white-space:nowrap}
-.split button,.tg{flex:1;min-width:0;border:1px solid var(--line);background:#fff;padding:11px 6px;font-size:13px;line-height:1.3;margin-left:-1px}
+.split button,.tg{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);padding:11px 6px;font-size:13px;line-height:1.3;margin-left:-1px}
 .split button:first-child{margin-left:0;border-radius:8px 0 0 8px}
 .split button:last-child{border-radius:0 8px 8px 0}
 .split button:only-child,.tg.solo{border-radius:8px;margin-left:0}
-.split button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.split button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .split button.tg.on,.tg.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .split button:disabled{opacity:.45;cursor:default}
 .split button.tg{white-space:pre-line}
 .tg.solo{flex:none;min-width:84px;white-space:nowrap;min-height:44px}
 details{margin:8px 0}
-summary{cursor:pointer;color:var(--acc);font-size:14px;padding:6px 0}
+summary{cursor:pointer;color:var(--acct);font-size:14px;padding:6px 0}
 .prow{display:flex;align-items:center;gap:8px;padding:2px 0}
 .prow .pn{flex:1;min-width:0}
 .prow .cn{flex:1;min-width:0;font-size:15px;line-height:1.3}
@@ -83,16 +96,16 @@ summary{cursor:pointer;color:var(--acc);font-size:14px;padding:6px 0}
 .prow.head .lvh{width:122px;text-align:center;flex-shrink:0}
 .prow.base{border-bottom:1px solid var(--sub);padding-bottom:6px;margin-bottom:4px}
 .prow input[type=text]{height:44px}
-.lvbtn{width:78px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;flex-shrink:0;padding:0}
+.lvbtn{width:78px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px;flex-shrink:0;padding:0}
 .step{display:flex;align-items:center;flex-shrink:0}
-.step button{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:20px;padding:0;line-height:1}
+.step button{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:20px;padding:0;line-height:1}
 .step .sv{width:34px;text-align:center;font-size:18px;font-weight:700}
 .primary{display:block;width:100%;border:0;border-radius:8px;background:var(--acc);color:#fff;padding:14px;font-size:18px;font-weight:700;margin:16px 0 6px}
 .primary:active{opacity:.85}
 .best{text-align:center;color:var(--ink);font-size:14px;min-height:42px;line-height:1.7;margin-top:10px}
 .bestbtns{display:flex;justify-content:center;gap:8px;margin-top:4px}
-.mini{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 18px;font-size:14px;min-height:42px}
-.howto{font-size:14px;color:#333}
+.mini{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 18px;font-size:14px;min-height:42px}
+.howto{font-size:14px;color:var(--ink2)}
 .howto small{font-size:12px;color:var(--mut)}
 .rule{display:block;width:100%;max-width:380px;margin:10px auto 4px}
 .foot{font-size:12px;color:var(--mut);margin:18px 2px 0}
@@ -104,26 +117,26 @@ summary{cursor:pointer;color:var(--acc);font-size:14px;padding:6px 0}
 .howto .refs{margin-top:16px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
 .howto .refs ul{margin:4px 0 8px;padding-left:1.3em}
 .howto .refs li{margin:5px 0}
-.howto .refs a{color:var(--acc);word-break:break-all}
+.howto .refs a{color:var(--acct);word-break:break-all}
 code{background:var(--sub);padding:1px 5px;border-radius:4px;font-size:.92em}
 
 /* ---------- ゲーム画面（高さはすべて固定：入力しても動かない） ---------- */
 #screen-game{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 .topbar{display:flex;align-items:flex-start;gap:5px;margin-bottom:6px;padding-right:42px}
-.menu{flex-shrink:0;border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 8px;font-size:12.5px;line-height:19px;color:var(--mut)}
+.menu{flex-shrink:0;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:2px 8px;font-size:12.5px;line-height:19px;color:var(--mut)}
 .menu.emph{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 #players{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px}
 .pl{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12.5px;color:var(--mut);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pl.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
-.pl.dead{text-decoration:line-through;color:var(--bad);border-color:#e6b8b4;opacity:.8}
+.pl.dead{text-decoration:line-through;color:var(--bad);border-color:var(--deadb);opacity:.8}
 .turnrow{display:flex;gap:6px}
 #turn{flex:1;min-width:0;height:50px;display:flex;align-items:center;background:var(--acc);color:#fff;border-radius:8px;padding:0 14px;overflow:hidden}
-#turn.out{background:var(--bad)}
+#turn.out{background:var(--badf)}
 #turn.watch{background:#55555a}
 #turnname{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #clockbox{width:104px;height:50px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 #clock{font-size:17px;font-weight:700;white-space:nowrap}
-#clockbox.low{border-color:var(--bad);background:#fdecea;color:var(--bad)}
+#clockbox.low{border-color:var(--bad);background:var(--tint);color:var(--bad)}
 #board{margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:8px 12px 10px;overflow:hidden}
 .cap{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);line-height:16px;height:16px;overflow:hidden}
 #guide{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -136,22 +149,22 @@ code{background:var(--sub);padding:1px 5px;border-radius:4px;font-size:.92em}
 #judge .jc{font-size:12px;line-height:16px;color:var(--mut)}
 #judge .jv{font-size:18px;line-height:24px;font-weight:700}
 #judge .jv.bad{color:var(--bad)}
-#judge .jv.soft{color:var(--acc)}
+#judge .jv.soft{color:var(--acct)}
 #judge .jn{font-size:12.5px;line-height:18px;color:var(--mut)}
 #judge.hintmode .jv{height:46px;white-space:normal;word-break:break-all;line-height:1.25;font-weight:700}
 #judge.hintmode .jn{display:none}
 #typedbox{height:70px;border:2px solid var(--ink);border-radius:8px;padding:3px 12px 0;overflow:hidden}
 #typed{height:48px;font-size:34px;font-weight:700;line-height:1.25;word-break:break-all;overflow:hidden}
-#typed.ph{color:#b5b5ba;font-size:18px!important;font-weight:400;line-height:48px}
+#typed.ph{color:var(--ph);font-size:18px!important;font-weight:400;line-height:48px}
 #warn{height:18px;line-height:18px;font-size:12.5px;color:var(--bad);white-space:nowrap;overflow:hidden}
-#warn.soft{color:var(--acc)}
+#warn.soft{color:var(--acct)}
 #pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 #pad button{border:1px solid var(--line);background:var(--sub);border-radius:8px;height:clamp(44px,6.6vh,56px);font-size:22px;padding:0}
 #pad button.sub{font-size:14px;color:var(--mut)}
-#pad button:active{background:#e2e2e6}
+#pad button:active{background:var(--press)}
 #pad,.acts{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .acts{display:flex;gap:6px;margin-top:6px}
-.acts button{height:46px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 12px;font-size:14px}
+.acts button{height:46px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 12px;font-size:14px}
 .acts #say{flex:1;background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;font-weight:700}
 button:disabled{opacity:.35;cursor:default}
 #hist{height:28px;display:flex;gap:4px;overflow-x:auto;margin-top:6px;font-size:12px;color:var(--mut);scrollbar-width:none}
@@ -159,31 +172,42 @@ button:disabled{opacity:.35;cursor:default}
 #hist span{flex-shrink:0;border:1px solid var(--line);border-radius:4px;padding:1px 6px;height:22px}
 
 .overlay{position:fixed;inset:0;display:grid;place-items:center;padding:18px;z-index:10}
-#overlay{background:rgba(255,255,255,.92)}
-#cover{background:#fff}
-#sheet{background:rgba(255,255,255,.92);z-index:20}
-.modal{width:100%;max-width:380px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:22px 18px;text-align:center;max-height:100%;overflow:auto}
+#overlay{background:var(--veil)}
+#cover{background:var(--bg)}
+#sheet{background:var(--veil);z-index:20}
+.modal{width:100%;max-width:380px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:22px 18px;text-align:center;max-height:100%;overflow:auto}
 .modal.left{text-align:left}
 .modal h3{margin:0 0 8px;font-size:22px}
 .modal.left h3{font-size:19px}
-.modal p{margin:6px 0;color:#333;font-size:15px;word-break:break-all}
+.modal p{margin:6px 0;color:var(--ink2);font-size:15px;word-break:break-all}
 .modal .big{font-size:36px;font-weight:700}
-.modal .note{color:var(--acc);font-weight:700}
+.modal .note{color:var(--acct);font-weight:700}
 .modal ol{text-align:left;padding-left:26px;line-height:1.8;font-size:15px}
 .modal .btns{display:flex;gap:8px;margin-top:14px}
-.modal .btns button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:12px 6px;font-size:15px}
+.modal .btns button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:12px 6px;font-size:15px}
 .modal .btns button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .modal .primary{margin:16px 0 0}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sub);font-size:15px}
+.srow.stack{display:block}
+.srow.stack .split{margin-top:8px}
 .srow small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
 .stt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
 .stt th,.stt td{padding:6px 3px;border-bottom:1px solid var(--sub);text-align:right;white-space:nowrap}
 .stt th{color:var(--mut);font-weight:600;font-size:11.5px;line-height:1.3}
 .stt th:first-child,.stt td:first-child{text-align:left}
 .stt tr.sum td{font-weight:700}
+.hlist{text-align:left;margin:6px 0 10px}
+.hrow{padding:8px 0;border-bottom:1px solid var(--sub);font-size:14px}
+.hrow .h1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hrow .h2{color:var(--mut);font-size:12px;margin-top:2px}
+.hrow .ho{font-size:12.5px;white-space:nowrap;color:var(--mut)}
+.hrow .ho.win{color:var(--acct);font-weight:700}
+.hrow .ho.lose{color:var(--bad)}
+.cardimg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin:6px 0 4px}
+.cardnote{font-size:12px;color:var(--mut);margin:2px 0 8px}
 .sharetxt{background:var(--sub);border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;word-break:break-all;margin:10px 0}
 .sharebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sharebtns a,.sharebtns button{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:12px 6px;font-size:15px;color:var(--ink);text-decoration:none;background:#fff}
+.sharebtns a,.sharebtns button{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:12px 6px;font-size:15px;color:var(--ink);text-decoration:none;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -221,7 +245,7 @@ button:disabled{opacity:.35;cursor:default}
   <div class="row"><span class="lb" id="count-label">人数</span><span class="cnt"><input type="number" id="n-count" inputmode="numeric"> 人</span></div>
   <details id="pdet"><summary>名前・ライフ</summary><div id="plist"></div></details>
   <div class="row stack" id="cpu-row"><div class="lb">CPUの強さ（全員に設定）<small id="cpu-help"></small></div>
-    <div class="split" data-seg="cpuAll"><button data-v="easy">よわい</button><button data-v="normal">ふつう</button><button data-v="hard">つよい</button><button data-v="max">つよすぎ</button></div></div>
+    <div class="split" data-seg="cpuAll"><button data-v="easy">よわい</button><button data-v="normal">ふつう</button><button data-v="hard">つよい</button><button data-v="xhard">つよすぎ</button><button data-v="max">無敵</button></div></div>
 
   <button class="primary" id="btn-start">ゲーム開始</button>
   <div class="best" id="best"></div>
@@ -256,20 +280,21 @@ button:disabled{opacity:.35;cursor:default}
       <path d="M68 90 H320" fill="none" stroke="#6e6e73" stroke-width="1.5" stroke-linecap="round" marker-end="url(#rah)"/>
       <text x="194" y="114" font-size="13" fill="#1d1d1f" font-family="system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif">この間の素数だけ言える（例：11 → 13・17・19）</text>
     </svg>
-    <p>最初の数（デフォルトは2）から始めて、順番に<b>前の数より大きく、前の数の2倍より小さい素数</b>をいいます。<br>間違えた場合や時間切れになった場合はライフが1減少し、ライフが0になったプレイヤーは脱落します。1人で練習では、何手続けられたか・どれだけ大きな数に到達したかが記録されます。なるべく長く生き残りましょう。</p>
-    <p><b>ヒント：</b>初めて遊ぶ時は「範囲外の数」を<b>ノーカウント</b>にして「ガイドと警告」を<b>ON</b>にし、ライフを3にして遊ぶのがおすすめです。慣れたら、ミスにしたりガイドを消したりして難しくしていきましょう。最初の数が2のとき、<b>2→3→5→7</b>までは一本道となっています。記録が伸びると最初の数を大きくした状態から始めることができます。（ベスト到達点の平方根まで・11桁以上の場合は有効数字10桁で表示）</p>
-    <p><b>ベルトランの仮説：</b>nが2以上なら、nと2nの間に必ず素数が存在するという定理です（チェビシェフが証明）。このゲームが理論上どこまでも続けられることを保証しています。<br><small>※仕様上の問題から今回は200桁が上限です。</small></p>
-    <p><b>王冠：</b>ベスト到達点が25桁、50桁、100桁の時にタイトルに王冠が増えます。とても難しいですが、ぜひ頑張ってください。</p>
-    <p><b>CPUの強さ</b>　CPUは人間と同じで、素数かどうかを正確には知りません。「ぱっと見で合成数と分かる数」を避けて、残った数からランダムに選びます。強さは、全員まとめて、または「名前・ライフ」でCPUごとに設定できます。</p>
-    <table>
+    <p data-i18n="howto.rule">最初の数（デフォルトは2）から始めて、順番に<b>前の数より大きく、前の数の2倍より小さい素数</b>をいいます。<br>間違えた場合や時間切れになった場合はライフが1減少し、ライフが0になったプレイヤーは脱落します。1人で練習では、何手続けられたか・どれだけ大きな数に到達したかが記録されます。なるべく長く生き残りましょう。</p>
+    <p data-i18n="howto.hint"><b>ヒント：</b>初めて遊ぶ時は「範囲外の数」を<b>ノーカウント</b>にして「ガイドと警告」を<b>ON</b>にし、ライフを3にして遊ぶのがおすすめです。慣れたら、ミスにしたりガイドを消したりして難しくしていきましょう。最初の数が2のとき、<b>2→3→5→7</b>までは一本道となっています。記録が伸びると最初の数を大きくした状態から始めることができます。（ベスト到達点の平方根まで・11桁以上の場合は有効数字10桁で表示）</p>
+    <p data-i18n="howto.bertrand"><b>ベルトランの仮説：</b>nが2以上なら、nと2nの間に必ず素数が存在するという定理です（チェビシェフが証明）。このゲームが理論上どこまでも続けられることを保証しています。<br><small>※仕様上の問題から今回は200桁が上限です。</small></p>
+    <p data-i18n="howto.crown"><b>王冠：</b>ベスト到達点が25桁、50桁、100桁の時にタイトルに王冠が増えます。とても難しいですが、ぜひ頑張ってください。</p>
+    <p data-i18n="howto.cpu"><b>CPUの強さ</b>　CPUは人間と同じで、素数かどうかを正確には知りません。「ぱっと見で合成数と分かる数」を避けて、残った数からランダムに選びます。強さは、全員まとめて、または「名前・ライフ」でCPUごとに設定できます。</p>
+    <table data-i18n="howto.table">
       <tr><th>強さ</th><th>避けるもの</th><th>ミスする確率の目安<br>（前の数が 100 / 1000 / 1万 / 100万 のとき）</th></tr>
       <tr><td>よわい</td><td>2と5の倍数。1000以下では3の倍数、49、77</td><td>33% / 68% / 74% / 83%</td></tr>
       <tr><td>ふつう</td><td>13までの素数の倍数。1000以下の合成数すべて</td><td>0% / 33% / 46% / 65%</td></tr>
       <tr><td>つよい</td><td>31までの素数の倍数。10000以下の合成数すべて。さらに3回に1回は必ず素数を言う</td><td>0% / 0% / 23% / 36%</td></tr>
-      <tr><td>つよすぎ</td><td>すべて（素数だけを言う）</td><td>常に0%。ベスト到達点が1兆を超えると解放</td></tr>
+      <tr><td>つよすぎ</td><td>997までの素数の倍数。1億以下の合成数すべて。さらに5回に4回は必ず素数を言う</td><td>100万までは0%<br>前の数が 1億 / 1兆 / 1京 のとき：<br>7% / 12% / 13%</td></tr>
+      <tr><td>無敵</td><td>すべて（素数だけを言う）</td><td>常に0%。ベスト到達点が1兆を超えると解放</td></tr>
     </table>
-    <p>キーボード：数字キー／<code>Backspace</code>で1文字消す／<code>Esc</code>でクリア／<code>Enter</code>で回答／<code>H</code>でヒント</p>
-    <div class="refs">
+    <p data-i18n="howto.keys">キーボード：数字キー／<code>Backspace</code>で1文字消す／<code>Esc</code>でクリア／<code>Enter</code>で回答／<code>H</code>でヒント</p>
+    <div class="refs" data-i18n="howto.refs">
       <p><b>参考文献</b><br><small>※明確な出典ではなく、製作者が簡単にWebで調べた範囲の例です。</small></p>
       <ul>
         <li>同じルールが確認できた最古の例：<a href="https://x.com/man_Arihred/status/923896648341663749" target="_blank" rel="noopener noreferrer">X（旧Twitter）@man_Arihred の投稿</a>（2017年10月）</li>
@@ -278,7 +303,7 @@ button:disabled{opacity:.35;cursor:default}
       <p><b>製作責任者</b>：<a href="https://x.com/oknowC" target="_blank" rel="noopener noreferrer">@oknowC</a>（X）</p>
     </div>
   </details>
-  <p class="foot">記録・統計・設定は、この端末のブラウザ内だけに保存されます。サーバーには送信されません（共有ボタンを押したときだけ、共有文が選んだ共有先に渡ります）。</p>
+  <p class="foot" data-i18n="foot">記録・統計・設定は、この端末のブラウザ内だけに保存されます。サーバーには送信されません（共有ボタンを押したときだけ、共有文が選んだ共有先に渡ります）。</p>
 </section>
 
 <!-- ============ ゲーム画面 ============ -->
@@ -401,12 +426,16 @@ function bigLog2(n){                         // BigInt の log2（巨大数で�
    よわい : 2・5の倍数は常に避ける／1000以下では3の倍数も避ける／49と77も避ける
    ふつう : 13までの素数(2,3,5,7,11,13)の倍数は常に避ける／1000以下の合成数は全部避ける
    つよい : 31までの素数の倍数は常に避ける／10000以下の合成数は全部避ける／さらに3回に1回は必ず素数を言う
-   つよすぎ: 完全に正確（素数だけを選ぶ） */
+   つよすぎ: 997までの素数の倍数は常に避ける／1億以下の合成数は全部避ける／さらに5回に4回は必ず素数を言う
+   無敵   : 完全に正確（素数だけを選ぶ）  ※内部ID 'max'（保存済みの設定との互換のため、旧「つよすぎ」のIDを引き継ぐ） */
+const PRIMES_997 = (() => { const a = []; for (let i = 2; i <= 997; i++){ let ok = true; for (let j = 2; j * j <= i; j++) if (i % j === 0){ ok = false; break; } if (ok) a.push(BigInt(i)); } return a; })();
 const CPU_LEVELS = {
   easy:   { always:[2n,5n],                                       mult3Limit:1000n, avoid:[49n,77n], known:0n },
   normal: { always:[2n,3n,5n,7n,11n,13n],                         mult3Limit:0n,    avoid:[],        known:1000n },
   hard:   { always:[2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n],     mult3Limit:0n,    avoid:[],        known:10000n },
+  xhard:  { always:PRIMES_997,                                    mult3Limit:0n,    avoid:[],        known:100000000n },
 };
+const SURE_PRIME = { hard: 1 / 3, xhard: 4 / 5 };    // この確率で、迷わず素数を言う
 function cpuLikes(n, lv){                    // CPUがその数を「素数っぽい」と思うか
   if (lv === 'max') return isPrime(n);
   const c = CPU_LEVELS[lv];
@@ -419,7 +448,7 @@ function cpuLikes(n, lv){                    // CPUがその数を「素数っ�
 function cpuPick(prev, lv){                  // 窓 (prev, 2prev) から「素数っぽい」数を一様に選ぶ
   const lo = prev + 1n, hi = prev * 2n - 1n;
   if (lv === 'max') return randomPrimeIn(lo, hi);
-  if (lv === 'hard' && Math.random() < 1 / 3) return randomPrimeIn(lo, hi);   // つよい：3回に1回は必ず素数を言う
+  if (SURE_PRIME[lv] && Math.random() < SURE_PRIME[lv]) return randomPrimeIn(lo, hi);   // つよい：3回に1回／つよすぎ：5回に4回は必ず素数を言う
   const span = hi - lo + 1n;
   if (span <= 30000n){
     const c = []; for (let x = lo; x <= hi; x++) if (cpuLikes(x, lv)) c.push(x);
@@ -440,6 +469,12 @@ function fmtCompact(n){                      // 10桁以下はそのまま、11�
   const s = n.toString();
   return s.length <= 10 ? s : s[0] + '.' + s.slice(1, 10) + 'e' + (s.length - 1);
 }
+function groupDigits(str, g){                 // 数字だけの文字列を g 桁ごとに「,」で区切る（g が 0 ならそのまま）
+  str = String(str);
+  if (!g || !/^\d+$/.test(str) || str.length <= g) return str;
+  let out = ''; for (let i = 0; i < str.length; i++){ if (i && (str.length - i) % g === 0) out += ','; out += str[i]; }
+  return out;
+}
 function parseBigInput(t){                   // "12345" / "1,234" / "1.234567890e13" → BigInt、解釈できなければ null
   t = String(t).normalize('NFKC').replace(/[,\s]/g, '');
   let m;
@@ -459,9 +494,9 @@ function parseBigInput(t){                   // "12345" / "1,234" / "1.234567890
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
-const KEY_S = 'bertrand.settings.v3', KEY_B = 'bertrand.best.v1', KEY_R = 'bertrand.reach.v1', KEY_T = 'bertrand.stats.v1';
+const KEY_S = 'bertrand.settings.v3', KEY_B = 'bertrand.best.v1', KEY_R = 'bertrand.reach.v1', KEY_T = 'bertrand.stats.v1', KEY_H = 'bertrand.history.v1';
 const SHARE_URL = 'https://oknowc.github.io/bertrand-game/';               // 公開URLが決まったらここに入れると、共有文の末尾に付く（空なら、公開ページ上で開いたときだけ自動で付く）
-const UNLOCK = 10n ** 12n;          // これを超えると「つよすぎ」解放
+const UNLOCK = 10n ** 12n;          // これを超えると「無敵」解放
 const CROWNS = [                    // ベスト到達点の桁数で付く王冠（タイトルの 11 / 19 / 37 の上）
   { id:'bronze', digits:25,  name:'銅' },
   { id:'silver', digits:50,  name:'銀' },
@@ -469,8 +504,8 @@ const CROWNS = [                    // ベスト到達点の桁数で付く王�
 ];
 const digitsOf = n => n > 0n ? n.toString().length : 0;
 const INPUT_CAP = 201;              // 入力できる最大桁数（200桁の前の数の2倍未満に届く桁数）
-const LV_ORDER = ['easy', 'normal', 'hard', 'max'];
-const LV_NAME = { easy:'よわい', normal:'ふつう', hard:'つよい', max:'つよすぎ' };
+const LV_ORDER = ['easy', 'normal', 'hard', 'xhard', 'max'];
+const LV_NAME = { easy:'よわい', normal:'ふつう', hard:'つよい', xhard:'つよすぎ', max:'無敵' };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const mem = {};                      // localStorage が使えない環境でも、開いている間は記録を保持
@@ -494,7 +529,7 @@ function normStart(v){                                   // 最初の数の正�
 
 /* ================= 設定 ================= */
 const DEF = { mode:'solo', cpuN:1, vsN:2, lives:3, hand:[], names:[], cpuLv:[], start:'2', smallRule:'skip', bigRule:'skip',
-  guide:true, warnSmall:false, warnBig:false, time:30, pass:true, hints:1, pause:true, afterOut:'keep', se:true, vib:true };
+  guide:true, warnSmall:false, warnBig:false, time:30, pass:true, hints:1, pause:true, afterOut:'keep', se:true, vib:true, group:0, lang:'' };
 let S = (() => {
   let s = {}; try { s = JSON.parse(store.get(KEY_S) || '{}') || {}; } catch(e){}
   const m = Object.assign({}, DEF, s);
@@ -508,26 +543,162 @@ let S = (() => {
   ['smallRule','bigRule'].forEach(k => { if (!['miss','skip'].includes(m[k])) m[k] = 'skip'; });
   ['guide','warnSmall','warnBig','pass','pause','se','vib'].forEach(k => m[k] = !!m[k]);
   if (!['keep','reset'].includes(m.afterOut)) m.afterOut = 'keep';
+  m.group = [0, 3, 4].includes(Number(m.group)) ? Number(m.group) : 0;     // けた区切り（0=なし）
+  if (!['ja', 'en'].includes(m.lang)) m.lang = /^ja/i.test(navigator.language || '') ? 'ja' : 'en';   // 初回はブラウザの言語に合わせる
   return m;
 })();
 const saveS = () => store.set(KEY_S, JSON.stringify(S));
+const fmtGroup = str => groupDigits(str, S.group);     // 設定した桁ごとに「,」を入れる（表示用）
+
+/* ================= 言語（日本語 / English） =================
+   画面の文言は日本語の文を「キー」にして、英語は EN から引く（tr）。EN にない文は日本語のまま出る。
+   静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
+const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
+const EN = {
+  // ---- メイン画面（静的） ----
+  'ベルトランゲーム':'Bertrand Game', '前の数より大きく、前の数の2倍より小さい素数を、順に言っていくゲーム':'Take turns saying a prime greater than the previous number and less than twice the previous number',
+  'プレイヤー':'Players', '1人で練習':'Solo practice', 'CPU対戦':'Vs. CPU', '誰かと対戦':'Vs. friends', '人数':'Players', '人':'', '名前・ライフ':'Names & lives',
+  'CPUの強さ（全員に設定）':'CPU strength (all CPUs)', 'よわい':'Weak', 'ふつう':'Normal', 'つよい':'Strong', 'つよすぎ':'Very strong', '無敵':'Invincible',
+  'ゲーム開始':'Start game', '統計':'Stats', '記録を共有':'Share records', 'ルール':'Rules', '最初の数':'Starting number',
+  '範囲外の数':'Out-of-range numbers', '押すと「ミス」「ノーカウント（やり直し）」が切り替わります':'Tap to switch between "Miss" and "No count (try again)"',
+  'ガイドと警告':'Guide & warnings', '押すとON／OFF。警告は入力中に表示されます':'Tap to turn ON/OFF. Warnings appear while you type',
+  '制限時間（秒）':'Time limit (sec)', '0〜60。0で制限なし。時間切れはミス':'0–60. 0 = no limit. Running out of time counts as a miss',
+  'パス':'Pass', 'ライフを1つ使って手番を飛ばす（ライフ1では使えない）':'Spend 1 life to skip your turn (not usable at 1 life)',
+  'ヒント回数':'Hints', '範囲内の素数を1つ教える':'Reveals one prime in the range',
+  '手番の前にポーズ':'Pause before each turn', '複数人で端末を回すとき用（人間が2人以上のとき）':'For passing the device around (2+ human players)',
+  '脱落者が出たあとの前の数':'Previous number after an elimination', 'そのまま':'Keep', '最初の数に戻す':'Reset to starting number',
+  '遊び方':'How to play', '前の数':'Previous number', '前の数の2倍':'2 × previous', '含まない':'excluded',
+  'この間の素数だけ言える（例：11 → 13・17・19）':'Only primes in between (e.g. 11 → 13, 17, 19)',
+  '設定':'Settings',
+  '11、19、37の素数が円で囲まれ、山なりの矢印でつながり、矢印は37の先へ薄れながらどこまでも続いている':'The primes 11, 19 and 37 are circled and joined by arching arrows; the arrow fades out past 37 and goes on forever',
+  '前の数が11のとき、言えるのは11より大きく、11の2倍の22より小さい素数。13、17、19のどれか。':'When the previous number is 11, you may say a prime greater than 11 and less than 22 (twice 11): 13, 17 or 19.',
+  '← やめる':'← Quit', '数字を入力':'Enter a number', '⌫ 消す':'⌫ Del', 'クリア':'Clear', '言う':'Say', 'ヒント':'Hint', 'これまでの数':'Numbers so far',
+  '次の手番':'Next turn', 'スタート':'Start',
+  // ---- セットアップ（動的） ----
+  'あなた':'You', 'プレイヤー{n}':'Player {n}',
+  '人数（1人で練習）':'Players (solo practice)', 'CPUの人数（最大8人）':'Number of CPUs (max 8)', '人数（最大9人）':'Players (max 9)',
+  '{a}を減らす':'Decrease {a}', '{a}を増やす':'Increase {a}', 'ライフ':'Lives', '基本ライフ':'Base lives', '全員の初期値（1〜9）':'Starting value for everyone (1–9)',
+  '{a}の強さ（押すと切り替え）':'{a}: strength (tap to change)', '名前':'Name',
+  '最小 2・最大 {m}（ベスト到達点の平方根まで）':'Min 2 · Max {m} (up to the square root of your best reach)',
+  '「無敵」は、ベスト到達点が1兆を超えると解放されます':'"Invincible" unlocks when your best reach exceeds 1 trillion',
+  'ベスト手数（1人で練習）：':'Best moves (solo): ', 'ベスト到達点：':'Best reach: ',
+  '前の数以下':'Number ≤ previous', '2倍以上':'Number ≥ 2× previous', 'ミス':'Miss', 'ノーカウント':'No count',
+  '前以下を警告':'Warn if ≤ previous', '2倍以上を警告':'Warn if ≥ 2×',
+  '{n} 手':plural('{n} move', '{n} moves'), '{n}手':plural('{n} move', '{n} moves'),
+  // ---- 設定シート ----
+  '効果音':'Sound effects', '判定と勝敗の音':'Sounds for results and win/lose', '振動':'Vibration', 'ミスしたとき':'On a miss',
+  'この端末・ブラウザでは使えません（iPhoneのSafariは非対応）':'Not available on this device/browser (not supported by iPhone Safari)',
+  'けた区切り':'Digit grouping', '大きな数を「,」で区切って読みやすくします':'Separate large numbers with "," to make them easier to read', 'なし':'Off', '3けた':'3 digits', '4けた':'4 digits',
+  '言語':'Language', '言語を切り替えます（対戦中は変更できません）':'Switch the language (not available during a game)', '閉じる':'Close',
+  // ---- 統計・履歴 ----
+  '日別（7日）':'Daily (7 days)', '週別（8週）':'Weekly (8 weeks)', '履歴':'History', '期間':'Period', '回数':'Games',
+  '成功<br>手数':'Successful<br>moves', '最高<br>到達点':'Best<br>reach', '最多手数<br>（1人）':'Most moves<br>(solo)',
+  '通算':'Total', '今日':'Today', '昨日':'Yesterday', '今週':'This week', '先週':'Last week', '{d}〜':'{d}–', '{a}〜{b}':'{a} – {b}',
+  '最後まで遊んだ回と、1手以上成功して途中でやめた回を数えます。週は月曜はじまり。「成功手数」は人間のプレイヤーの合計です。':'Counts games played to the end and games you quit after at least one successful move. Weeks start on Monday. "Successful moves" is the total of the human players.',
+  'CPU対戦（{lv}）':'Vs. CPU ({lv})', '誰かと対戦（{n}人）':'Vs. friends ({n} players)',
+  '終了':'Finished', '途中でやめた':'Quit early', '勝ち':'Won', '負け':'Lost', '{n}秒':'{n} s', '制限なし':'No limit',
+  '手数 {mv}　到達点 {r}　{t}・ライフ{li}':'Moves {mv} · Reach {r} · {t} · Lives {li}',
+  'まだ履歴がありません。':'No history yet.',
+  '新しい順に、最大{max}件まで保存します（表示は50件まで）。最後まで遊んだ回と、1手以上成功して途中でやめた回が対象です。この端末の中だけに保存されます。':'Up to {max} games are saved, newest first (the latest 50 are shown). Games played to the end and games quit after at least one successful move are included. Stored only on this device.',
+  'もう一度押すと消去':'Tap again to clear', '履歴を消す':'Clear history',
+  // ---- 共有 ----
+  '#ベルトランゲーム':'#BertrandGame', 'X（Twitter）':'X (Twitter)', '共有カード':'Share card',
+  '画像は、保存して投稿に添付してください（画像を長押しで保存もできます）。「端末の共有メニュー」なら、画像と文面をまとめて渡せます。':'Save the image and attach it to your post (you can also press and hold the image to save it). "Share via device" passes the image and text together.',
+  '端末の共有メニュー':'Share via device', '画像を保存':'Save image', '文面をコピー':'Copy text', '保存できませんでした':'Could not save', 'コピーしました':'Copied', 'コピーできませんでした':'Could not copy',
+  '共有されるのは、上の文面とカード画像だけです（名前は含まれません。カードにはモード・制限時間・ライフ数が載ります）。':'Only the text above and the card image are shared (your name is not included; the card shows the mode, time limit and number of lives).',
+  '到達点':'Reach', '手数':'Moves', 'モード':'Mode', '制限時間':'Time limit', 'ベスト到達点':'Best reach', 'ベスト手数':'Best moves', '記録':'Records', 'これまでのベスト':'All-time best',
+  '手':plural('move', 'moves'),
+  'ベルトランゲームの1人で練習で {m}手、{r} までつなげました！':v => `I chained ${v.m} ${Number(v.m) === 1 ? 'move' : 'moves'}, reaching ${v.r}, in Bertrand Game (solo practice)!`,
+  'ベルトランゲームの1人で練習で {m}手つなげました！':v => `I chained ${v.m} ${Number(v.m) === 1 ? 'move' : 'moves'} in Bertrand Game (solo practice)!`,
+  'ベルトランゲームのCPU対戦（CPU{c}人・{lv}）に挑戦！':v => `I took on ${v.c} ${Number(v.c) === 1 ? 'CPU' : 'CPUs'} (${v.lv}) in Bertrand Game!`,
+  'ベルトランゲームでCPU{c}人（{lv}）に勝ちました！':v => `I beat ${v.c} ${Number(v.c) === 1 ? 'CPU' : 'CPUs'} (${v.lv}) in Bertrand Game!`,
+  ' 到達点 {r}':' Reach {r}', 'ベルトランゲームで{n}人対戦！':'{n}-player match in Bertrand Game!', ' 最高到達点 {r}':' Top reach {r}',
+  'ベルトランゲームで素数をつなげました！ {p}':'I chained primes in Bertrand Game! {p}', '、':', ',
+  '1人で練習のベスト {n}手':v => `Solo best: ${v.n} ${Number(v.n) === 1 ? 'move' : 'moves'}`, 'ベスト到達点 {r}':'Best reach {r}',
+  // ---- ゲーム中 ----
+  '一時停止中':'Paused', '画面を離れたので、時間を止めました。':'The timer was stopped because you left the screen.', '再開':'Resume',
+  '対戦をやめますか？':'Quit this game?', 'メインメニューに戻ります。ここまでの手数は統計に残ります。':'You will return to the main menu. Your moves so far are kept in your stats.', '続ける':'Continue', 'やめる':'Quit',
+  'CPU「無敵」を解放しました':'CPU "Invincible" unlocked!', '無敵解放！':'Invincible unlocked!',
+  '銅':'bronze', '銀':'silver', '金':'gold', '{c}の王冠を獲得！（{d}桁に到達）':'Earned the {c} crown! (reached {d} digits)', '{c}の王冠！':'{c} crown!', ' ／ ':' / ',
+  '素数':'Prime', '小さすぎ（前の数以下）':'Too small (≤ previous number)', '大きすぎ（2倍以上）':'Too large (≥ 2× previous)', '素数ではない':'Not prime',
+  '時間切れ':'Time up', '素数ではない（{f}の倍数）':'Not prime (multiple of {f})',
+  'ノーカウント（もう一度）':'No count (try again)', 'ライフ −1（残り {n}）':'Life −1 ({n} left)', '脱落':'Out', '{name} は脱落しました':v => v.name === 'You' ? 'You are out' : `${v.name} is out`,
+  '・前の数は {n} に戻ります':' · The previous number goes back to {n}',
+  'ゲーム終了':'Game over', '到達点：':'Reach: ', 'ベスト更新！':'New best!', 'ベスト手数を更新！':'New best moves!', 'ベスト手数：{n} 手':'Best moves: {n}',
+  '{name} の勝ち':v => v.name === 'You' ? 'You win' : `${v.name} wins`, '{name}（{m} 手）':'{name} ({m} moves)', 'メニューへ':'Menu', '共有':'Share', 'もう一度':'Play again',
+  '残り {s} 秒':'Time {s}s', '残り ― 秒':'Time —',
+  '端末を渡してください':'Pass the device', '前の人：脱落':'Previous player: out', '前の人：パス':'Previous player: passed', '前の人の判定：{j}':"Previous player's result: {j}",
+  '観戦中：{n}':'Watching: {n}', '{n} が考え中…':'{n} is thinking…', '{n} の番':v => v.n === 'You' ? 'Your turn' : `${v.n}'s turn`, '　':' · ',
+  '範囲：{a} 〜 {b}':'Range: {a} – {b}', '前回の判定結果':'Last result', 'ゲームスタート':'Game start',
+  'ヒント（範囲内の素数・残り {n} 回）':'Hint (a prime in range · {n} left)', '前の数以下です':'≤ previous number', '2倍以上です':'≥ 2× previous',
+  'ヒント {n}':'Hint {n}', '↺ 戻る':'↺ reset', '：':': ',
+};
+const EN_HTML = {
+  'howto.rule':`Starting from the starting number (default 2), take turns saying a <b>prime greater than the previous number and less than twice the previous number</b>.<br>A wrong answer or running out of time costs 1 life, and a player who reaches 0 lives is eliminated. In solo practice, how many moves you kept going and the largest number you reached are recorded. Try to survive as long as you can.`,
+  'howto.hint':`<b>Tip:</b> If you're new, set "Out-of-range numbers" to <b>No count</b>, turn "Guide &amp; warnings" <b>ON</b>, and play with 3 lives. Once you're used to it, switch to Miss and turn the guide off to make it harder. When the starting number is 2, <b>2→3→5→7</b> is the only path. As your records grow, you can start from a larger number. (Up to the square root of your best reach; numbers with 11 or more digits are shown with 10 significant digits.)`,
+  'howto.bertrand':`<b>Bertrand's postulate:</b> a theorem stating that for any n ≥ 2 there is always a prime between n and 2n (proved by Chebyshev). It guarantees that, in theory, this game can go on forever.<br><small>* Due to technical limits, numbers are capped at 200 digits in this version.</small>`,
+  'howto.crown':`<b>Crowns:</b> Crowns are added to the title when your best reach hits 25, 50 and 100 digits. It's very hard, but give it a try!`,
+  'howto.cpu':`<b>CPU strength</b>　Like humans, CPUs don't know for sure whether a number is prime. They avoid numbers that "obviously look composite" and pick at random from what's left. You can set the strength for all CPUs at once, or per CPU under "Names &amp; lives".`,
+  'howto.table':`<tr><th>Strength</th><th>What it avoids</th><th>Approx. miss rate<br>(when the previous number is 100 / 1,000 / 10,000 / 1,000,000)</th></tr>
+      <tr><td>Weak</td><td>Multiples of 2 and 5. Up to 1,000: multiples of 3, 49 and 77</td><td>33% / 68% / 74% / 83%</td></tr>
+      <tr><td>Normal</td><td>Multiples of primes up to 13. All composites up to 1,000</td><td>0% / 33% / 46% / 65%</td></tr>
+      <tr><td>Strong</td><td>Multiples of primes up to 31. All composites up to 10,000. Also, 1 time in 3 it always says a prime</td><td>0% / 0% / 23% / 36%</td></tr>
+      <tr><td>Very strong</td><td>Multiples of primes up to 997. All composites up to 100 million. Also, 4 times in 5 it always says a prime</td><td>0% up to 1,000,000<br>When the previous number is 100 million / 1 trillion / 10 quadrillion:<br>7% / 12% / 13%</td></tr>
+      <tr><td>Invincible</td><td>Everything (only says primes)</td><td>Always 0%. Unlocks when your best reach exceeds 1 trillion</td></tr>`,
+  'howto.keys':`Keyboard: digit keys / <code>Backspace</code> deletes one digit / <code>Esc</code> clears / <code>Enter</code> submits / <code>H</code> for a hint`,
+  'howto.refs':`<p><b>References</b><br><small>* These are not definitive sources — just examples the creator found with a quick web search.</small></p>
+      <ul>
+        <li>Earliest example found of the same rule: <a href="https://x.com/man_Arihred/status/923896648341663749" target="_blank" rel="noopener noreferrer">a post by @man_Arihred on X (formerly Twitter)</a> (Oct 2017)</li>
+        <li>Earliest example found that features this rule as its main subject: <a href="https://kakuyomu.jp/works/1177354054882787354/episodes/1177354054886420566" target="_blank" rel="noopener noreferrer">"×2", episode 56 of 『ＱＫ部 -1213-』 by 黄黒真直 (Kakuyomu, in Japanese)</a></li>
+      </ul>
+      <p><b>Created by</b>: <a href="https://x.com/oknowC" target="_blank" rel="noopener noreferrer">@oknowC</a> (X)</p>`,
+  'foot':`Records, stats and settings are stored only in this browser on this device. Nothing is sent to a server (only when you press a share button, the share text is passed to the service you choose).`,
+};
+function tr(ja, v){
+  let s = ja;
+  if (S.lang === 'en'){ const e = EN[ja]; if (e !== undefined) s = typeof e === 'function' ? e(v || {}) : e; }
+  return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s;
+}
+const STATIC = { texts: [], attrs: [], rich: [] };
+function captureStatic(){                        // 静的なHTMLの元の（日本語の）文言を覚えておく
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());){
+    const t = n.nodeValue.trim(); if (!t || !(t in EN)) continue;
+    if (n.parentNode.closest('script,style,[data-i18n]')) continue;
+    STATIC.texts.push({ n, ja: n.nodeValue });
+  }
+  document.querySelectorAll('[aria-label],[placeholder],[alt]').forEach(e => ['aria-label', 'placeholder', 'alt'].forEach(a => {
+    if (e.hasAttribute(a) && !e.closest('[data-i18n]')) STATIC.attrs.push({ e, a, ja: e.getAttribute(a) });
+  }));
+  document.querySelectorAll('[data-i18n]').forEach(e => STATIC.rich.push({ e, ja: e.innerHTML, k: e.dataset.i18n }));
+  STATIC.title = document.title;
+}
+function applyLang(){
+  const en = S.lang === 'en';
+  document.documentElement.lang = en ? 'en' : 'ja';
+  STATIC.texts.forEach(({ n, ja }) => { const k = ja.trim(), e = en ? EN[k] : undefined; n.nodeValue = typeof e === 'string' ? ja.replace(k, () => e) : ja; });
+  STATIC.attrs.forEach(({ e, a, ja }) => { const x = en ? EN[ja] : undefined; e.setAttribute(a, typeof x === 'string' ? x : ja); });
+  STATIC.rich.forEach(({ e, ja, k }) => { e.innerHTML = en && EN_HTML[k] ? EN_HTML[k] : ja; });
+  document.title = en ? 'Bertrand Game — a prime relay game' : STATIC.title;
+}
+const lvn = id => tr(LV_NAME[id]);
 
 const TOGGLES = {
   smallRule:{ label:'前の数以下', on:v => v === 'skip', text:v => v === 'miss' ? 'ミス' : 'ノーカウント', next:v => v === 'miss' ? 'skip' : 'miss' },
   bigRule:  { label:'2倍以上',   on:v => v === 'skip', text:v => v === 'miss' ? 'ミス' : 'ノーカウント', next:v => v === 'miss' ? 'skip' : 'miss' },
-  guide:    { label:'範囲ガイド', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
+  guide:    { label:'ガイドと警告', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
   warnSmall:{ label:'前以下を警告', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
   warnBig:  { label:'2倍以上を警告',   on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
   pass:     { label:'', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
   pause:    { label:'', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
 };
 function plan(){                                   // この設定で遊ぶプレイヤー一覧
-  if (S.mode === 'solo') return [{cpu:false, def:'あなた'}];
-  if (S.mode === 'cpu') return [{cpu:false, def:'あなた'}, ...Array.from({length:S.cpuN}, (_, i) => ({cpu:true, def:'CPU' + (i + 1), ci:i}))];
-  return Array.from({length:S.vsN}, (_, i) => ({cpu:false, def:'プレイヤー' + (i + 1)}));
+  if (S.mode === 'solo') return [{cpu:false, def:tr('あなた')}];
+  if (S.mode === 'cpu') return [{cpu:false, def:tr('あなた')}, ...Array.from({length:S.cpuN}, (_, i) => ({cpu:true, def:'CPU' + (i + 1), ci:i}))];
+  return Array.from({length:S.vsN}, (_, i) => ({cpu:false, def:tr('プレイヤー{n}', { n: i + 1 })}));
 }
 const effLives = i => Math.min(9, Math.max(1, S.lives + S.hand[i]));
-const effLevel = ci => { const v = S.cpuLv[ci]; return v === 'max' && !cpuUnlocked() ? 'hard' : v; };
+const effLevel = ci => { const v = S.cpuLv[ci]; return v === 'max' && !cpuUnlocked() ? 'xhard' : v; };
 
 const COUNT = {
   solo:{ key:null,   lo:1, hi:1, label:'人数（1人で練習）' },
@@ -537,29 +708,29 @@ const COUNT = {
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function stepper(get, set, aria){                  // − 数字 ＋（数字だけ表示。上の見出しに「ライフ」）
   const box = mk('div', 'step'), m = mk('button', '', '−'), v = mk('span', 'sv num', String(get())), p = mk('button', '', '＋');
-  m.setAttribute('aria-label', aria + 'を減らす'); p.setAttribute('aria-label', aria + 'を増やす');
+  m.setAttribute('aria-label', tr('{a}を減らす', { a: tr(aria) })); p.setAttribute('aria-label', tr('{a}を増やす', { a: tr(aria) }));
   m.addEventListener('click', () => { set(get() - 1); v.textContent = String(get()); });
   p.addEventListener('click', () => { set(get() + 1); v.textContent = String(get()); });
   box.append(m, v, p); return box;
 }
 function renderPlist(){
   const box = $('#plist'); box.innerHTML = '';
-  const head = mk('div', 'prow head'); head.append(mk('div', 'pn'), mk('div', 'lvh', 'ライフ')); box.appendChild(head);
-  const base = mk('div', 'prow base'), bn = mk('div', 'cn', '基本ライフ'); bn.appendChild(mk('small', '', '全員の初期値（1〜9）'));
+  const head = mk('div', 'prow head'); head.append(mk('div', 'pn'), mk('div', 'lvh', tr('ライフ'))); box.appendChild(head);
+  const base = mk('div', 'prow base'), bn = mk('div', 'cn', tr('基本ライフ')); bn.appendChild(mk('small', '', tr('全員の初期値（1〜9）')));
   base.append(bn, stepper(() => S.lives, v => { S.lives = Math.min(9, Math.max(1, v)); saveS(); renderPlist(); }, '基本ライフ')); box.appendChild(base);
   plan().forEach((q, i) => {
     const row = mk('div', 'prow');
     if (q.cpu){
       row.appendChild(mk('div', 'cn', q.def));
-      const lb = mk('button', 'lvbtn', LV_NAME[effLevel(q.ci)]); lb.setAttribute('aria-label', q.def + 'の強さ（押すと切り替え）');
+      const lb = mk('button', 'lvbtn', lvn(effLevel(q.ci))); lb.setAttribute('aria-label', tr('{a}の強さ（押すと切り替え）', { a: q.def }));
       lb.addEventListener('click', () => {
-        const order = cpuUnlocked() ? LV_ORDER : LV_ORDER.slice(0, 3), cur = order.indexOf(effLevel(q.ci));
+        const order = cpuUnlocked() ? LV_ORDER : LV_ORDER.slice(0, 4), cur = order.indexOf(effLevel(q.ci));
         S.cpuLv[q.ci] = order[(cur + 1) % order.length]; saveS(); renderSetup();
       });
       row.appendChild(lb);
     } else {
       const pn = mk('div', 'pn'), inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 10; inp.placeholder = q.def; inp.value = S.names[i];
-      inp.setAttribute('aria-label', '名前');
+      inp.setAttribute('aria-label', tr('名前'));
       inp.addEventListener('input', () => { S.names[i] = inp.value; saveS(); }); pn.appendChild(inp); row.appendChild(pn);
     }
     row.appendChild(stepper(() => effLives(i), v => { S.hand[i] = Math.min(9, Math.max(1, v)) - S.lives; saveS(); }, 'ライフ'));
@@ -568,28 +739,28 @@ function renderPlist(){
 }
 function renderSetup(){
   const unlocked = cpuUnlocked();
-  S.cpuLv = S.cpuLv.map(v => v === 'max' && !unlocked ? 'hard' : v);
+  S.cpuLv = S.cpuLv.map(v => v === 'max' && !unlocked ? 'xhard' : v);
   const st = normStart(S.start), mx = maxStart(); S.start = st.toString(); saveS();
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
   const cm = COUNT[S.mode], ce = $('#n-count');
-  ce.min = cm.lo; ce.max = cm.hi; ce.disabled = !cm.key; ce.value = cm.key ? S[cm.key] : 1; $('#count-label').textContent = cm.label;
+  ce.min = cm.lo; ce.max = cm.hi; ce.disabled = !cm.key; ce.value = cm.key ? S[cm.key] : 1; $('#count-label').textContent = tr(cm.label);
   $('#time').value = S.time; $('#hints').value = S.hints;
   $('#start').value = fmtCompact(st);
-  $('#start-help').textContent = `最小 2・最大 ${fmtCompact(mx)}（ベスト到達点の平方根まで）`;
+  $('#start-help').textContent = tr('最小 2・最大 {m}（ベスト到達点の平方根まで）', { m: fmtCompact(mx) });
   document.querySelectorAll('.tg[data-tg]').forEach(b => {
     const t = TOGGLES[b.dataset.tg], v = S[b.dataset.tg];
-    b.textContent = (t.label ? t.label + '\n' : '') + t.text(v); b.classList.toggle('on', !!t.on(v));
+    b.textContent = (t.label ? tr(t.label) + '\n' : '') + tr(t.text(v)); b.classList.toggle('on', !!t.on(v));
   });
   $('#cpu-row').classList.toggle('hidden', S.mode !== 'cpu');
   const mb = document.querySelector('[data-seg="cpuAll"] [data-v="max"]');
-  mb.disabled = !unlocked; mb.textContent = unlocked ? 'つよすぎ' : 'つよすぎ 🔒';
-  $('#cpu-help').textContent = unlocked ? '' : '「つよすぎ」は、ベスト到達点が1兆を超えると解放されます';
+  mb.disabled = !unlocked; mb.textContent = unlocked ? tr('無敵') : tr('無敵') + ' 🔒';
+  $('#cpu-help').textContent = unlocked ? '' : tr('「無敵」は、ベスト到達点が1兆を超えると解放されます');
   const act = S.cpuLv.slice(0, S.cpuN);
   document.querySelectorAll('[data-seg="cpuAll"] button').forEach(b => b.classList.toggle('on', act.every(v => v === b.dataset.v)));
   document.querySelectorAll('[data-seg="afterOut"] button').forEach(b => b.classList.toggle('on', b.dataset.v === S.afterOut));
   renderPlist();
   const bm = bestMoves(), br = bestReach();
-  $('#best').innerHTML = `ベスト手数（1人で練習）：<b>${bm ? bm + ' 手' : '―'}</b><br>ベスト到達点：<b class="num">${br > 0n ? fmtCompact(br) : '―'}</b>`;
+  $('#best').innerHTML = `${tr('ベスト手数（1人で練習）：')}<b>${bm ? tr('{n} 手', { n: bm }) : '―'}</b><br>${tr('ベスト到達点：')}<b class="num">${br > 0n ? fmtCompact(br) : '―'}</b>`;
   $('#btn-share-best').disabled = !bm && br === 0n;
   CROWNS.forEach(c => $('#crown-' + c.id).classList.toggle('hidden', digitsOf(br) < c.digits));
 }
@@ -660,15 +831,26 @@ $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeS
 $('#btn-gear').addEventListener('click', () => openSettings());
 function openSettings(){
   const vibOk = 'vibrate' in navigator;
-  openSheet(`<h3>設定</h3>
-    <div class="srow"><span>効果音<small>判定と勝敗の音</small></span><button class="tg solo${S.se ? ' on' : ''}" data-t="se">${S.se ? 'ON' : 'OFF'}</button></div>
-    <div class="srow"><span>振動<small>${vibOk ? 'ミスしたとき' : 'この端末・ブラウザでは使えません（iPhoneのSafariは非対応）'}</small></span><button class="tg solo${S.vib && vibOk ? ' on' : ''}" data-t="vib"${vibOk ? '' : ' disabled'}>${S.vib && vibOk ? 'ON' : 'OFF'}</button></div>
-    <div class="srow"><span>言語<small>ほかの言語は準備中です</small></span><button class="tg solo" disabled>日本語</button></div>
-    <div class="btns"><button class="pri" id="sh-close">閉じる</button></div>`, box => {
+  const busy = typeof inGame === 'function' && inGame();
+  openSheet(`<h3>${tr('設定')}</h3>
+    <div class="srow"><span>${tr('効果音')}<small>${tr('判定と勝敗の音')}</small></span><button class="tg solo${S.se ? ' on' : ''}" data-t="se">${S.se ? 'ON' : 'OFF'}</button></div>
+    <div class="srow"><span>${tr('振動')}<small>${vibOk ? tr('ミスしたとき') : tr('この端末・ブラウザでは使えません（iPhoneのSafariは非対応）')}</small></span><button class="tg solo${S.vib && vibOk ? ' on' : ''}" data-t="vib"${vibOk ? '' : ' disabled'}>${S.vib && vibOk ? 'ON' : 'OFF'}</button></div>
+    <div class="srow stack"><span>${tr('けた区切り')}<small>${tr('大きな数を「,」で区切って読みやすくします')}</small></span>
+      <div class="split" id="grp">${[[0, 'なし'], [3, '3けた'], [4, '4けた']].map(([v, t]) => `<button data-g="${v}" class="${S.group === v ? 'on' : ''}">${tr(t)}</button>`).join('')}</div></div>
+    <div class="srow stack"><span>${tr('言語')}<small>${tr('言語を切り替えます（対戦中は変更できません）')}</small></span>
+      <div class="split" id="lng">${[['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button data-l="${v}" class="${S.lang === v ? 'on' : ''}"${busy ? ' disabled' : ''}>${t}</button>`).join('')}</div></div>
+    <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => {
     box.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.t; S[k] = !S[k]; saveS();
       if (k === 'se' && S.se){ audio(); SE.ok(); } if (k === 'vib' && S.vib) buzz(80);
       openSettings();
+    }));
+    box.querySelectorAll('#lng button').forEach(b => b.addEventListener('click', () => {
+      S.lang = b.dataset.l; saveS(); applyLang(); renderSetup(); openSettings();
+    }));
+    box.querySelectorAll('#grp button').forEach(b => b.addEventListener('click', () => {
+      S.group = Number(b.dataset.g); saveS(); openSettings();
+      if (G && !$('#screen-game').classList.contains('hidden')) renderAll();
     }));
     box.querySelector('#sh-close').addEventListener('click', closeSheet);
   });
@@ -700,24 +882,58 @@ function recordStats(g, finished){
   keep(st.days, 7); keep(st.weeks, 8);
   store.set(KEY_T, JSON.stringify(st));
 }
+/* ---------- プレイ履歴（新しい順に最大100件。この端末の中だけに保存） ---------- */
+const HIST_MAX = 100;
+function loadHistory(){ try { const a = JSON.parse(store.get(KEY_H) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+function recordHistory(g, outcome){
+  const hs = g.players.filter(p => !p.cpu), mv = Math.max(0, ...hs.map(p => p.moves));
+  if (outcome === 'quit' && mv === 0) return;
+  const reach = hs.reduce((a, p) => p.reach > a ? p.reach : a, 0n);
+  const e = { t: Date.now(), m: g.cfg.mode, n: g.players.length, lv: g.cfg.mode === 'cpu' ? lvIds(g.players) : [], ti: g.cfg.time, li: g.cfg.lives,
+              mv, r: reach.toString(), o: outcome };
+  store.set(KEY_H, JSON.stringify([e, ...loadHistory()].slice(0, HIST_MAX)));
+}
 const shortNum = n => { const s = n.toString(); return s.length <= 9 ? s : `${s[0]}.${s.slice(1, 4)}e${s.length - 1}`; };
 function openStats(tab){
   tab = tab || 'day';
+  if (tab === 'hist') return openHistory();
   const st = loadStats(), now = new Date();
   const row = (label, o, cls) => {
     const has = o && o.g, r = o && o.r && o.r !== '0' ? shortNum(BigInt(o.r)) : '―';
     return `<tr class="${cls || ''}"><td>${label}</td><td>${has ? o.g : '―'}</td><td>${has ? o.m : '―'}</td><td class="num">${has ? r : '―'}</td><td>${o && o.b ? o.b : '―'}</td></tr>`;
   };
   let rows = '';
-  if (tab === 'day') for (let i = 0; i < 7; i++){ const d = addDays(now, -i); rows += row(i === 0 ? '今日' : i === 1 ? '昨日' : `${d.getMonth() + 1}/${d.getDate()}`, st.days[dayKey(d)]); }
-  else for (let i = 0; i < 8; i++){ const d = addDays(weekStart(now), -7 * i); rows += row(i === 0 ? '今週' : i === 1 ? '先週' : `${d.getMonth() + 1}/${d.getDate()}〜`, st.weeks[dayKey(d)]); }
-  openSheet(`<h3>統計</h3>
-    <div class="split" id="stt-tabs"><button data-t="day" class="${tab === 'day' ? 'on' : ''}">日別（7日）</button><button data-t="week" class="${tab === 'week' ? 'on' : ''}">週別（8週）</button></div>
-    <table class="stt"><tr><th>期間</th><th>回数</th><th>成功<br>手数</th><th>最高<br>到達点</th><th>最多手数<br>（1人）</th></tr>
-      ${row('通算', st.all, 'sum')}${rows}</table>
-    <p style="font-size:12px;color:var(--mut)">最後まで遊んだ回と、1手以上成功して途中でやめた回を数えます。週は月曜はじまり。「成功手数」は人間のプレイヤーの合計です。</p>
-    <div class="btns"><button class="pri" id="sh-close">閉じる</button></div>`, box => {
+  if (tab === 'day') for (let i = 0; i < 7; i++){ const d = addDays(now, -i); rows += row(i === 0 ? tr('今日') : i === 1 ? tr('昨日') : `${d.getMonth() + 1}/${d.getDate()}`, st.days[dayKey(d)]); }
+  else for (let i = 0; i < 8; i++){ const d = addDays(weekStart(now), -7 * i); rows += row(i === 0 ? tr('今週') : i === 1 ? tr('先週') : tr('{d}〜', { d: `${d.getMonth() + 1}/${d.getDate()}` }), st.weeks[dayKey(d)]); }
+  openSheet(`<h3>${tr('統計')}</h3>
+    <div class="split" id="stt-tabs"><button data-t="day" class="${tab === 'day' ? 'on' : ''}">${tr('日別（7日）')}</button><button data-t="week" class="${tab === 'week' ? 'on' : ''}">${tr('週別（8週）')}</button><button data-t="hist">${tr('履歴')}</button></div>
+    <table class="stt"><tr><th>${tr('期間')}</th><th>${tr('回数')}</th><th>${tr('成功<br>手数')}</th><th>${tr('最高<br>到達点')}</th><th>${tr('最多手数<br>（1人）')}</th></tr>
+      ${row(tr('通算'), st.all, 'sum')}${rows}</table>
+    <p style="font-size:12px;color:var(--mut)">${tr('最後まで遊んだ回と、1手以上成功して途中でやめた回を数えます。週は月曜はじまり。「成功手数」は人間のプレイヤーの合計です。')}</p>
+    <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => {
     box.querySelectorAll('#stt-tabs button').forEach(b => b.addEventListener('click', () => openStats(b.dataset.t)));
+    box.querySelector('#sh-close').addEventListener('click', closeSheet);
+  });
+}
+const MODE_NAME = { solo:'1人で練習', cpu:'CPU対戦', vs:'誰かと対戦' };
+const OUT_NAME = { end:'終了', quit:'途中でやめた', win:'勝ち', lose:'負け' };
+function openHistory(confirmClear){
+  const list = loadHistory(), now = new Date();
+  const rows = list.slice(0, 50).map(e => {
+    const d = new Date(e.t), when = `${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    const mode = e.m === 'cpu' ? tr('CPU対戦（{lv}）', { lv: Array.isArray(e.lv) ? lvRange(e.lv) : e.lv }) : e.m === 'vs' ? tr('誰かと対戦（{n}人）', { n: e.n }) : tr(MODE_NAME.solo);
+    const r = e.r && e.r !== '0' ? fmtGroup(BigInt(e.r).toString().length <= 10 ? e.r : shortNum(BigInt(e.r))) : '―';
+    return `<div class="hrow"><div class="h1"><span>${esc(when)}${tr('　')}<b>${esc(mode)}</b></span><span class="ho ${e.o}">${tr(OUT_NAME[e.o] || '')}</span></div>
+      <div class="h2">${tr('手数 {mv}　到達点 {r}　{t}・ライフ{li}', { mv: e.mv, r: `<span class="num">${esc(r)}</span>`, t: e.ti ? tr('{n}秒', { n: e.ti }) : tr('制限なし'), li: e.li })}</div></div>`;
+  }).join('');
+  openSheet(`<h3>${tr('統計')}</h3>
+    <div class="split" id="stt-tabs"><button data-t="day">${tr('日別（7日）')}</button><button data-t="week">${tr('週別（8週）')}</button><button data-t="hist" class="on">${tr('履歴')}</button></div>
+    <div class="hlist">${rows || `<p class="muted">${tr('まだ履歴がありません。')}</p>`}</div>
+    <p style="font-size:12px;color:var(--mut)">${tr('新しい順に、最大{max}件まで保存します（表示は50件まで）。最後まで遊んだ回と、1手以上成功して途中でやめた回が対象です。この端末の中だけに保存されます。', { max: HIST_MAX })}</p>
+    <div class="btns">${list.length ? `<button id="h-clear">${confirmClear ? tr('もう一度押すと消去') : tr('履歴を消す')}</button>` : ''}<button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => {
+    box.querySelectorAll('#stt-tabs button').forEach(b => b.addEventListener('click', () => openStats(b.dataset.t)));
+    const c = box.querySelector('#h-clear');
+    if (c) c.addEventListener('click', () => { if (!confirmClear) openHistory(true); else { store.set(KEY_H, '[]'); openHistory(); } });
     box.querySelector('#sh-close').addEventListener('click', closeSheet);
   });
 }
@@ -729,39 +945,106 @@ function shareUrl(){
   try { const l = location; if (/^https?:$/.test(l.protocol) && !/^(localhost|127\.|\[::1\])/.test(l.hostname)) return l.origin + l.pathname.replace(/index\.html$/, ''); } catch(e){}
   return '';
 }
-function openShare(text){
-  const url = shareUrl(), full = text + ' #ベルトランゲーム' + (url ? '\n' + url : '');
-  const q = encodeURIComponent(text + ' #ベルトランゲーム'), qa = encodeURIComponent(full);
+/* ---------- 共有カード（画像）：上に到達点と手数、下にモード・秒数・ライフ数、一番下にゲーム名 ---------- */
+const CARD_FONT = 'system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+const CARD_MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+function makeCard(info){                                 // info: { reach, moves, rcap, mcap, lower:[[見出し, 値], …] }
+  const W = 1200, H = 630, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const fit = (txt, font, size, maxW, min) => { let f = size; for (; f > min; f -= 2){ x.font = `${font.replace('$', f)}`; if (x.measureText(txt).width <= maxW) break; } x.font = font.replace('$', f); return f; };
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#1f5fa8'; x.fillRect(0, 0, W, 14);                        // 上の青い帯
+  x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.strokeRect(1, 1, W - 2, H - 2);
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  // 上：到達点（左）と手数（右）
+  x.fillStyle = '#6e6e73'; x.font = `600 34px ${CARD_FONT}`; x.fillText(info.rcap, 70, 100); x.fillText(info.mcap, 790, 100);
+  x.fillStyle = '#1d1d1f';
+  fit(info.reach, `700 $px ${CARD_MONO}`, 150, 640, 50); x.fillText(info.reach, 70, 250);
+  const ms = String(info.moves), unit = info.moves === '―' ? '' : tr('手', { n: ms0(info.moves) });
+  x.fillStyle = '#1d1d1f'; fit(ms, `700 $px ${CARD_MONO}`, 150, 260, 60); const mw = x.measureText(ms).width; x.fillText(ms, 790, 250);
+  if (unit){ x.fillStyle = '#6e6e73'; x.font = `600 44px ${CARD_FONT}`; x.fillText(unit, 790 + mw + 12, 250); }
+  x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); x.moveTo(750, 70); x.lineTo(750, 290); x.moveTo(70, 340); x.lineTo(W - 70, 340); x.stroke();
+  // 下：モード・制限時間・ライフ
+  const cols = info.lower.length === 3 ? [70, 640, 930] : [70, 640, 930], widths = [540, 260, 200];
+  info.lower.forEach(([cap, val], i) => {
+    x.fillStyle = '#6e6e73'; x.font = `600 28px ${CARD_FONT}`; x.fillText(cap, cols[i], 400);
+    x.fillStyle = '#1d1d1f'; fit(val, `700 $px ${CARD_FONT}`, 44, widths[i], 24); x.fillText(val, cols[i], 458);
+  });
+  // 一番下：ゲーム名
+  x.textAlign = 'center'; x.fillStyle = '#1f5fa8'; x.font = `700 52px ${CARD_FONT}`;
+  if ('letterSpacing' in x) x.letterSpacing = '4px';
+  x.fillText(tr('ベルトランゲーム'), W / 2, 570);
+  return cv;
+}
+const ms0 = m => Number(m) || 0;
+function cardBlob(cv){ return new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch(e){ res(null); } }); }
+function openShare(text, info){
+  const tag = tr('#ベルトランゲーム'), url = shareUrl(), full = text + ' ' + tag + (url ? '\n' + url : '');
+  const q = encodeURIComponent(text + ' ' + tag), qa = encodeURIComponent(full);
   const links = [
-    ['X（Twitter）', `https://twitter.com/intent/tweet?text=${q}${url ? '&url=' + encodeURIComponent(url) : ''}`],
+    [tr('X（Twitter）'), `https://twitter.com/intent/tweet?text=${q}${url ? '&url=' + encodeURIComponent(url) : ''}`],
     ['LINE', `https://line.me/R/share?text=${qa}`],
     ['Bluesky', `https://bsky.app/intent/compose?text=${qa}`],
   ];
-  openSheet(`<h3>記録を共有</h3><div class="sharetxt">${esc(full)}</div>
+  let cv = null, png = '';
+  if (info){ try { cv = makeCard(info); png = cv.toDataURL('image/png'); } catch(e){ cv = null; } }
+  const fileShare = !!(navigator.share && navigator.canShare && typeof File === 'function');
+  openSheet(`<h3>${tr('記録を共有')}</h3>${png ? `<img class="cardimg" src="${png}" alt="${tr('共有カード')}">
+      <div class="cardnote">${tr('画像は、保存して投稿に添付してください（画像を長押しで保存もできます）。「端末の共有メニュー」なら、画像と文面をまとめて渡せます。')}</div>` : ''}
+    <div class="sharetxt">${esc(full)}</div>
     <div class="sharebtns">
-      ${navigator.share ? '<button id="sh-native">端末の共有メニュー</button>' : ''}
+      ${navigator.share ? `<button id="sh-native">${tr('端末の共有メニュー')}</button>` : ''}
+      ${png ? `<button id="sh-img">${tr('画像を保存')}</button>` : ''}
       ${links.map(([n, h]) => `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer">${n}</a>`).join('')}
-      <button id="sh-copy">文面をコピー</button>
+      <button id="sh-copy">${tr('文面をコピー')}</button>
     </div>
-    <p style="font-size:12px;color:var(--mut);margin-top:10px">共有されるのは上の文面だけです（名前や設定は含まれません）。</p>
-    <div class="btns"><button class="pri" id="sh-close">閉じる</button></div>`, box => {
+    <p style="font-size:12px;color:var(--mut);margin-top:10px">${tr('共有されるのは、上の文面とカード画像だけです（名前は含まれません。カードにはモード・制限時間・ライフ数が載ります）。')}</p>
+    <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => {
     box.querySelector('#sh-close').addEventListener('click', closeSheet);
     const nat = box.querySelector('#sh-native');
-    if (nat) nat.addEventListener('click', async () => { try { await navigator.share({ text: full }); } catch(e){} });
+    if (nat) nat.addEventListener('click', async () => {
+      try {
+        const blob = cv && fileShare ? await cardBlob(cv) : null;
+        const file = blob ? new File([blob], 'bertrand-card.png', { type: 'image/png' }) : null;
+        if (file && navigator.canShare({ files: [file] })) await navigator.share({ text: full, files: [file] });
+        else await navigator.share({ text: full });
+      } catch(e){}
+    });
+    const im = box.querySelector('#sh-img');
+    if (im) im.addEventListener('click', async () => {
+      const blob = await cardBlob(cv); if (!blob){ im.textContent = tr('保存できませんでした'); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bertrand-card.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    });
     const cp = box.querySelector('#sh-copy');
     cp.addEventListener('click', async () => {
       let ok = false;
       try { await navigator.clipboard.writeText(full); ok = true; } catch(e){
         try { const t = document.createElement('textarea'); t.value = full; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch(e2){}
       }
-      cp.textContent = ok ? 'コピーしました' : 'コピーできませんでした';
+      cp.textContent = ok ? tr('コピーしました') : tr('コピーできませんでした');
     });
   });
 }
+const lvIds = ps => [...new Set(ps.filter(p => p.cpu).map(p => LV_ORDER.indexOf(p.level)))].sort((x, y) => x - y).map(i => LV_ORDER[i]);   // CPUの強さのID（弱い順）
+const lvRange = ids => {                                  // CPUの強さの表記（全員同じなら1つ、違えば「弱い〜強い」）
+  if (!ids.length) return '';
+  return ids.length === 1 ? lvn(ids[0]) : tr('{a}〜{b}', { a: lvn(ids[0]), b: lvn(ids[ids.length - 1]) });
+};
+const lvText = ps => lvRange(lvIds(ps));
+function cardInfoOf(g){                                   // 終了した対戦のカード内容（名前は載せない）
+  const hs = g.players.filter(p => !p.cpu), nCpu = g.players.length - hs.length;
+  const reach = hs.reduce((a, p) => p.reach > a ? p.reach : a, 0n), moves = Math.max(0, ...hs.map(p => p.moves));
+  const mode = g.cfg.mode === 'solo' ? tr('1人で練習') : nCpu ? tr('CPU対戦（{lv}）', { lv: lvText(g.players) }) : tr('誰かと対戦（{n}人）', { n: g.players.length });
+  return { rcap: tr('到達点'), mcap: tr('手数'), reach: reach > 0n ? fmtCompact(reach) : '―', moves: reach > 0n || moves > 0 ? String(moves) : '―',
+    lower: [[tr('モード'), mode], [tr('制限時間'), g.cfg.time ? tr('{n}秒', { n: g.cfg.time }) : tr('制限なし')], [tr('ライフ'), String(g.cfg.lives)]] };
+}
 $('#btn-share-best').addEventListener('click', () => {
   const bm = bestMoves(), br = bestReach(), parts = [];
-  if (bm) parts.push(`1人で練習のベスト ${bm}手`); if (br > 0n) parts.push(`ベスト到達点 ${fmtCompact(br)}`);
-  openShare(`ベルトランゲームで素数をつなげました！ ${parts.join('、')}`);
+  if (bm) parts.push(tr('1人で練習のベスト {n}手', { n: bm })); if (br > 0n) parts.push(tr('ベスト到達点 {r}', { r: fmtCompact(br) }));
+  openShare(tr('ベルトランゲームで素数をつなげました！ {p}', { p: parts.join(tr('、')) }), {
+    rcap: tr('ベスト到達点'), mcap: tr('ベスト手数'), reach: br > 0n ? fmtCompact(br) : '―', moves: bm ? String(bm) : '―',
+    lower: [[tr('記録'), tr('これまでのベスト')]] });
 });
 
 /* ================= ゲーム ================= */
@@ -780,7 +1063,9 @@ function startGame(){
     name: (!q.cpu && S.names[i].trim()) || q.def, cpu: q.cpu, level: q.cpu ? effLevel(q.ci) : null,
     lives: effLives(i), alive: true, hints: S.hints, moves: 0, reach: 0n,
   }));
+  const h0 = players.find(p => !p.cpu);
   G = { players, start, prev: start, hist: [{n:start}], cur: 0, over: false, busy: false, typed: '', deadline: null,
+        cfg: { mode: S.mode, time: S.time, lives: (h0 || players[0]).lives },
         last: {kind:'start'}, out: [], notes: [], newReach: false, elimMsg: null, shareText: '' };
   showGame();
   beginTurn(true);
@@ -794,7 +1079,7 @@ function showGame(){
   pushGameState(); acquireWake();
 }
 function backToSetup(){
-  if (G && !G.over){ G.over = true; recordStats(G, false); }
+  if (G && !G.over){ G.over = true; recordStats(G, false); recordHistory(G, 'quit'); }
   releaseWake(); popGameState();
   ['#overlay', '#cover', '#screen-game'].forEach(s => $(s).classList.add('hidden'));
   closeSheet();
@@ -816,8 +1101,8 @@ document.addEventListener('visibilitychange', () => {
   if (!inGame()) return;
   if (document.hidden){                                // 画面を離れたら時間を止める（再開ボタンを押すまで）
     if (sheetAt === null && $('#cover').classList.contains('hidden') && $('#overlay').classList.contains('hidden')){
-      openSheet(`<h3>一時停止中</h3><p class="muted">画面を離れたので、時間を止めました。</p>
-        <div class="btns"><button class="pri" id="pz-go">再開</button></div>`, box => box.querySelector('#pz-go').addEventListener('click', closeSheet));
+      openSheet(`<h3>${tr('一時停止中')}</h3><p class="muted">${tr('画面を離れたので、時間を止めました。')}</p>
+        <div class="btns"><button class="pri" id="pz-go">${tr('再開')}</button></div>`, box => box.querySelector('#pz-go').addEventListener('click', closeSheet));
     }
   } else acquireWake();
 });
@@ -887,32 +1172,32 @@ function success(n){
     if (n > p.reach) p.reach = n;
     const before = bestReach();
     if (n > before){ store.set(KEY_R, n.toString()); g.newReach = true; }
-    if (before <= UNLOCK && n > UNLOCK){ g.notes.push('CPU「つよすぎ」を解放しました'); notes.push('つよすぎ解放！'); }
+    if (before <= UNLOCK && n > UNLOCK){ g.notes.push(tr('CPU「無敵」を解放しました')); notes.push(tr('無敵解放！')); }
     CROWNS.forEach(c => {
-      if (digitsOf(before) < c.digits && digitsOf(n) >= c.digits){ g.notes.push(`${c.name}の王冠を獲得！（${c.digits}桁に到達）`); notes.push(`${c.name}の王冠！`); }
+      if (digitsOf(before) < c.digits && digitsOf(n) >= c.digits){ g.notes.push(tr('{c}の王冠を獲得！（{d}桁に到達）', { c: tr(c.name), d: c.digits })); notes.push(tr('{c}の王冠！', { c: tr(c.name) })); }
     });
   }
-  g.last = {kind:'ok', name:p.name, n, note:notes.join(' ／ ')};
+  g.last = {kind:'ok', name:p.name, n, note:notes.join(tr(' ／ '))};
   SE.ok();
   g.cur = nextAlive(g.cur); beginTurn(false);
 }
 
 const JV = { ok:'素数', small:'小さすぎ（前の数以下）', big:'大きすぎ（2倍以上）', composite:'素数ではない', timeout:'時間切れ', pass:'パス' };
 const BAD = new Set(['small','big','composite','timeout']);
-const judgeText = l => l.kind === 'composite' && l.factor ? `素数ではない（${l.factor}の倍数）` : (JV[l.kind] || '');
+const judgeText = l => l.kind === 'composite' && l.factor ? tr('素数ではない（{f}の倍数）', { f: l.factor }) : tr(JV[l.kind] || '');
 
 function fail(reason, n){
   const g = G, p = curP();
   const skip = (reason === 'small' && S.smallRule === 'skip') || (reason === 'big' && S.bigRule === 'skip');
   const base = {kind:reason, name:p.name, n, factor: reason === 'composite' && n !== null ? smallestFactor(n) : null};
   if (skip){
-    g.typed = ''; g.last = {...base, note:'ノーカウント（もう一度）', soft:true}; SE.soft(); renderAll();
+    g.typed = ''; g.last = {...base, note:tr('ノーカウント（もう一度）'), soft:true}; SE.soft(); renderAll();
     if (p.cpu) cpuTurn(); return;
   }
   SE.miss(); if (!p.cpu) buzz([160, 70, 160]);
   p.lives--;
   if (p.lives > 0){
-    g.typed = ''; g.last = {...base, note:`ライフ −1（残り ${p.lives}）`}; startClock(); renderAll();
+    g.typed = ''; g.last = {...base, note:tr('ライフ −1（残り {n}）', { n: p.lives })}; startClock(); renderAll();
     if (p.cpu) cpuTurn(); return;
   }
   eliminate(p, base);
@@ -922,16 +1207,16 @@ function pass(){
   if (!canInput() || !S.pass) return;
   const g = G, p = curP(); if (p.lives <= 1) return;
   p.lives--;
-  g.last = {kind:'pass', name:p.name, note:`ライフ −1（残り ${p.lives}）`};
+  g.last = {kind:'pass', name:p.name, note:tr('ライフ −1（残り {n}）', { n: p.lives })};
   g.cur = nextAlive(g.cur); beginTurn(false);
 }
 
 function eliminate(p, last){
   const g = G; p.alive = false; g.out.push(p); g.busy = true; g.deadline = null;
-  last.note = '脱落'; g.last = last; g.elimMsg = `${p.name} は脱落しました`;
+  last.note = tr('脱落'); last.out = true; g.last = last; g.elimMsg = tr('{name} は脱落しました', { name: p.name });
   const left = alive();
   if (left.length <= 1 || g.players.length === 1){ renderAll(); setTimeout(() => { if (G === g) endGame(); }, 1600); return; }
-  if (S.afterOut === 'reset'){ g.prev = g.start; g.hist.push({reset:true}); last.note += `・前の数は ${fmtCompact(g.start)} に戻ります`; }
+  if (S.afterOut === 'reset'){ g.prev = g.start; g.hist.push({reset:true}); last.note += tr('・前の数は {n} に戻ります', { n: fmtCompact(g.start) }); }
   renderAll();
   setTimeout(() => { if (G !== g || g.over) return; g.cur = nextAlive(g.cur); beginTurn(false); }, 1800);
 }
@@ -940,6 +1225,7 @@ function endGame(){
   const g = G; g.over = true; g.deadline = null; renderAll();
   releaseWake();
   recordStats(g, true);
+  recordHistory(g, g.players.length === 1 ? 'end' : g.cfg.mode === 'cpu' ? ((alive()[0] || {}).cpu ? 'lose' : 'win') : 'end');
   const hs = g.players.filter(p => !p.cpu), reach = hs.reduce((a, p) => p.reach > a ? p.reach : a, 0n);
   const rs = reach > 0n ? fmtCompact(reach) : '';
   let html, winSE = false;
@@ -947,24 +1233,26 @@ function endGame(){
     const p = g.players[0], rec = p.moves > bestMoves();
     if (rec) store.set(KEY_B, String(p.moves));
     winSE = rec || g.newReach;
-    html = `<h3>ゲーム終了</h3><div class="big num">${p.moves} 手</div>
-      <p>到達点：<span class="num">${p.reach > 0n ? esc(fmtCompact(p.reach)) : '―'}</span>${g.newReach ? '　<span class="note">ベスト更新！</span>' : ''}</p>
-      <p>${rec ? '<span class="note">ベスト手数を更新！</span>' : `ベスト手数：${bestMoves()} 手`}</p>`;
-    g.shareText = `ベルトランゲームの1人で練習で ${p.moves}手${rs ? '、' + rs + ' まで' : ''}つなげました！`;
+    html = `<h3>${tr('ゲーム終了')}</h3><div class="big num">${tr('{n} 手', { n: p.moves })}</div>
+      <p>${tr('到達点：')}<span class="num">${p.reach > 0n ? esc(fmtCompact(p.reach)) : '―'}</span>${g.newReach ? `${tr('　')}<span class="note">${tr('ベスト更新！')}</span>` : ''}</p>
+      <p>${rec ? `<span class="note">${tr('ベスト手数を更新！')}</span>` : tr('ベスト手数：{n} 手', { n: bestMoves() })}</p>`;
+    g.shareText = rs ? tr('ベルトランゲームの1人で練習で {m}手、{r} までつなげました！', { m: p.moves, r: rs }) : tr('ベルトランゲームの1人で練習で {m}手つなげました！', { m: p.moves });
+    g.shareInfo = cardInfoOf(g);
   } else {
     const w = alive()[0], order = [w, ...g.out.slice().reverse()].filter(Boolean);
     winSE = true;
-    html = `<h3>${esc(w.name)} の勝ち</h3>
-      <ol>${order.map(p => `<li>${esc(p.name)}（${p.moves} 手）</li>`).join('')}</ol>`;
+    html = `<h3>${esc(tr('{name} の勝ち', { name: w.name }))}</h3>
+      <ol>${order.map(p => `<li>${esc(tr('{name}（{m} 手）', { name: p.name, m: p.moves }))}</li>`).join('')}</ol>`;
     const nCpu = g.players.length - hs.length;
     g.shareText = nCpu
-      ? (w.cpu ? `ベルトランゲームのCPU対戦（CPU${nCpu}人）に挑戦！` : `ベルトランゲームでCPU${nCpu}人に勝ちました！`) + (rs ? ` 到達点 ${rs}` : '')
-      : `ベルトランゲームで${g.players.length}人対戦！${rs ? ' 最高到達点 ' + rs : ''}`;
+      ? (w.cpu ? tr('ベルトランゲームのCPU対戦（CPU{c}人・{lv}）に挑戦！', { c: nCpu, lv: lvText(g.players) }) : tr('ベルトランゲームでCPU{c}人（{lv}）に勝ちました！', { c: nCpu, lv: lvText(g.players) })) + (rs ? tr(' 到達点 {r}', { r: rs }) : '')
+      : tr('ベルトランゲームで{n}人対戦！', { n: g.players.length }) + (rs ? tr(' 最高到達点 {r}', { r: rs }) : '');
+    g.shareInfo = cardInfoOf(g);
   }
   g.notes.forEach(t => { html += `<p class="note">${esc(t)}</p>`; });
-  html += `<div class="btns"><button id="r-menu">メニューへ</button><button id="r-share">共有</button><button class="pri" id="r-again">もう一度</button></div>`;
+  html += `<div class="btns"><button id="r-menu">${tr('メニューへ')}</button><button id="r-share">${tr('共有')}</button><button class="pri" id="r-again">${tr('もう一度')}</button></div>`;
   $('#modal').innerHTML = html; $('#overlay').classList.remove('hidden');
-  $('#r-menu').onclick = backToSetup; $('#r-again').onclick = startGame; $('#r-share').onclick = () => openShare(g.shareText);
+  $('#r-menu').onclick = backToSetup; $('#r-again').onclick = startGame; $('#r-share').onclick = () => openShare(g.shareText, g.shareInfo);
   if (winSE) SE.win();
 }
 
@@ -990,8 +1278,8 @@ $('#pass').addEventListener('click', e => { e.currentTarget.blur(); pass(); });
 $('#hint').addEventListener('click', e => { e.currentTarget.blur(); hint(); });
 function requestQuit(){
   if (G && !G.over && G.hist.length > 1 && humanAlive()){
-    openSheet(`<h3>対戦をやめますか？</h3><p class="muted">メインメニューに戻ります。ここまでの手数は統計に残ります。</p>
-      <div class="btns"><button id="qc-no" class="pri">続ける</button><button id="qc-yes">やめる</button></div>`, box => {
+    openSheet(`<h3>${tr('対戦をやめますか？')}</h3><p class="muted">${tr('メインメニューに戻ります。ここまでの手数は統計に残ります。')}</p>
+      <div class="btns"><button id="qc-no" class="pri">${tr('続ける')}</button><button id="qc-yes">${tr('やめる')}</button></div>`, box => {
       box.querySelector('#qc-no').addEventListener('click', closeSheet);
       box.querySelector('#qc-yes').addEventListener('click', backToSetup);
     });
@@ -1019,9 +1307,9 @@ setInterval(() => {
   const el = $('#clock'), box = $('#clockbox');
   if (G.deadline){
     const ms = G.deadline - now(), sec = Math.max(0, Math.ceil(ms / 1000));
-    if (sec !== shownSec){ shownSec = sec; el.textContent = `残り ${sec} 秒`; box.classList.toggle('low', sec <= 10); }
+    if (sec !== shownSec){ shownSec = sec; el.textContent = tr('残り {s} 秒', { s: sec }); box.classList.toggle('low', sec <= 10); }
     if (ms <= 0){ G.deadline = null; submit(true); }
-  } else if (shownSec !== null){ shownSec = null; el.textContent = '残り ― 秒'; box.classList.remove('low'); }
+  } else if (shownSec !== null){ shownSec = null; el.textContent = tr('残り ― 秒'); box.classList.remove('low'); }
 }, 200);
 
 /* ---------- 描画 ---------- */
@@ -1037,68 +1325,69 @@ function fitText(el, len, max, min){
   el.style.fontSize = f + 'px';
 }
 function coverSummary(){                               // 回す途中の画面には、数は出さず判定だけ
-  const l = G.last; if (!l || l.kind === 'start' || l.kind === 'hint') return '端末を渡してください';
-  if (l.note && l.note.startsWith('脱落')) return '前の人：脱落';
-  return l.kind === 'pass' ? '前の人：パス' : `前の人の判定：${judgeText(l)}`;
+  const l = G.last; if (!l || l.kind === 'start' || l.kind === 'hint') return tr('端末を渡してください');
+  if (l.out) return tr('前の人：脱落');
+  return l.kind === 'pass' ? tr('前の人：パス') : tr('前の人の判定：{j}', { j: judgeText(l) });
 }
 function renderAll(){ renderPlayers(); renderTurn(); renderPrev(); renderJudge(); renderInput(); renderButtons(); renderHist(); }
 
 function renderPlayers(){
   $('#players').innerHTML = G.players.map((p, i) =>
-    `<div class="pl${i === G.cur && !G.over && p.alive ? ' cur' : ''}${p.alive ? '' : ' dead'}">${esc(p.name)}　${p.alive ? '♥' + p.lives : '脱落'}</div>`).join('');
+    `<div class="pl${i === G.cur && !G.over && p.alive ? ' cur' : ''}${p.alive ? '' : ' dead'}">${esc(p.name)}${tr('　')}${p.alive ? '♥' + p.lives : tr('脱落')}</div>`).join('');
   $('#btn-menu').classList.toggle('emph', !G.over && !humanAlive());
 }
 function renderTurn(){
   const p = curP(), el = $('#turn'); let cls = '', txt;
-  if (G.over) txt = '終了';
+  if (G.over) txt = tr('終了');
   else if (G.elimMsg){ txt = G.elimMsg; cls = 'out'; }
-  else if (!humanAlive()){ txt = `観戦中：${p.name}`; cls = 'watch'; }
-  else txt = p.cpu ? `${p.name} が考え中…` : `${p.name} の番`;
+  else if (!humanAlive()){ txt = tr('観戦中：{n}', { n: p.name }); cls = 'watch'; }
+  else txt = p.cpu ? tr('{n} が考え中…', { n: p.name }) : tr('{n} の番', { n: p.name });
   el.className = cls; $('#turnname').textContent = txt;
-  if (G.over || !G.deadline){ shownSec = null; $('#clock').textContent = '残り ― 秒'; $('#clockbox').classList.remove('low'); }
+  if (G.over || !G.deadline){ shownSec = null; $('#clock').textContent = tr('残り ― 秒'); $('#clockbox').classList.remove('low'); }
 }
 function renderPrev(){
-  const s = G.prev.toString(), el = $('#prev');
+  const s = fmtGroup(G.prev.toString()), el = $('#prev');
   el.textContent = s; fitText(el, s.length, 44, 9);
-  $('#guide').textContent = S.guide ? `範囲：${G.prev + 1n} 〜 ${G.prev * 2n - 1n}` : '';
+  $('#guide').textContent = S.guide ? tr('範囲：{a} 〜 {b}', { a: fmtGroup(G.prev + 1n), b: fmtGroup(G.prev * 2n - 1n) }) : '';
 }
 function renderJudge(){
   const l = G.last, j = $('#judge'), cap = $('#jcap'), v = $('#jval'), nt = $('#jnote');
   j.classList.toggle('hintmode', l.kind === 'hint'); v.style.fontSize = ''; v.className = 'jv';
-  if (l.kind === 'start'){ cap.textContent = '前回の判定結果'; v.textContent = '―'; nt.textContent = 'ゲームスタート'; return; }
+  if (l.kind === 'start'){ cap.textContent = tr('前回の判定結果'); v.textContent = '―'; nt.textContent = tr('ゲームスタート'); return; }
   if (l.kind === 'hint'){
-    cap.textContent = `ヒント（範囲内の素数・残り ${l.left} 回）`; v.textContent = String(l.n); fitText(v, String(l.n).length, 20, 9); return;
+    cap.textContent = tr('ヒント（範囲内の素数・残り {n} 回）', { n: l.left }); v.textContent = fmtGroup(l.n); fitText(v, v.textContent.length, 20, 9); return;
   }
-  cap.textContent = '前回の判定結果'; v.textContent = judgeText(l);
+  cap.textContent = tr('前回の判定結果'); v.textContent = judgeText(l);
   if (l.soft) v.classList.add('soft'); else if (BAD.has(l.kind)) v.classList.add('bad');
   const parts = []; if (l.note) parts.push(l.note);
-  parts.push(l.n != null ? `${l.name}：${l.n}` : l.name);
-  nt.textContent = parts.join('　');
+  parts.push(l.n != null ? `${l.name}${tr('：')}${fmtGroup(l.n)}` : l.name);
+  nt.textContent = parts.join(tr('　'));
 }
 function renderInput(){
   const t = $('#typed'), w = $('#warn'), human = !curP().cpu && !G.over;
   if (!G.typed){
-    t.textContent = human ? '数字を入力' : ''; t.className = 'num' + (human ? ' ph' : ''); t.style.fontSize = ''; w.textContent = ''; return;
+    t.textContent = human ? tr('数字を入力') : ''; t.className = 'num' + (human ? ' ph' : ''); t.style.fontSize = ''; w.textContent = ''; return;
   }
-  t.className = 'num'; t.textContent = G.typed; fitText(t, G.typed.length, 34, 9);
+  t.className = 'num'; t.textContent = fmtGroup(G.typed); fitText(t, t.textContent.length, 34, 9);
   const n = BigInt(G.typed); let msg = '', soft = false;
-  if (S.warnSmall && n <= G.prev){ msg = '前の数以下です'; soft = S.smallRule === 'skip'; }
-  else if (S.warnBig && n >= G.prev * 2n){ msg = '2倍以上です'; soft = S.bigRule === 'skip'; }
+  if (S.warnSmall && n <= G.prev){ msg = tr('前の数以下です'); soft = S.smallRule === 'skip'; }
+  else if (S.warnBig && n >= G.prev * 2n){ msg = tr('2倍以上です'); soft = S.bigRule === 'skip'; }
   w.textContent = human ? msg : ''; w.classList.toggle('soft', soft);   // ノーカウントの設定なら青（ペナルティなし）
 }
 function renderButtons(){
   const ok = canInput(), p = curP();
   document.querySelectorAll('#pad button, #say').forEach(b => b.disabled = !ok);
-  const h = $('#hint'); h.textContent = `ヒント ${p.hints}`; h.disabled = !ok || p.hints <= 0; h.classList.toggle('hidden', S.hints === 0);
+  const h = $('#hint'); h.textContent = tr('ヒント {n}', { n: p.hints }); h.disabled = !ok || p.hints <= 0; h.classList.toggle('hidden', S.hints === 0);
   const ps = $('#pass'); ps.disabled = !ok || p.lives <= 1; ps.classList.toggle('hidden', !S.pass);
 }
 function renderHist(){
   const el = $('#hist');
-  el.innerHTML = G.hist.slice(-40).map(h => h.reset ? '<span>↺ 戻る</span>' : `<span class="num">${fmtCompact(h.n)}</span>`).join('');
+  el.innerHTML = G.hist.slice(-40).map(h => h.reset ? `<span>${tr('↺ 戻る')}</span>` : `<span class="num">${fmtGroup(fmtCompact(h.n))}</span>`).join('');
   el.scrollLeft = el.scrollWidth;
 }
 
 window.__game = { get G(){ return G; }, get S(){ return S; } };   // テスト用
+captureStatic(); applyLang();
 renderSetup();
 })();
 </script>
