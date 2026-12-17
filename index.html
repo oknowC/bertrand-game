@@ -212,6 +212,23 @@ button:disabled{opacity:.35;cursor:default}
 .sharetxt{background:var(--sub);border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;word-break:break-all;margin:10px 0}
 .sharebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sharebtns a,.sharebtns button{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:12px 6px;font-size:15px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.daily{border:1px solid var(--line);border-radius:12px;padding:9px 12px 8px;margin:0 0 14px;background:var(--sub)}
+.daily .dtop{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.daily .dtag{font-weight:700;color:var(--acct)}
+.daily .ddone{margin-left:auto;font-weight:700;color:var(--acct)}
+.daily .dmain{display:flex;align-items:center;gap:10px;margin-top:3px}
+.daily .dtitle{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35}
+.daily .dgo{flex:none;border:0;border-radius:8px;background:var(--acc);color:#fff;font-size:15px;font-weight:700;padding:10px 16px}
+.daily .dgo:active{opacity:.85}
+.daily details{margin-top:4px}
+.daily summary{font-size:12px;color:var(--acct);cursor:pointer}
+.daily .ddesc p{margin:4px 0 0;font-size:12.5px;line-height:1.5}
+.daily .dset{color:var(--mut)}
+#goalbar{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sub);font-size:13px;line-height:1.3;cursor:pointer}
+#goalbar .gt{flex:1;min-width:0;font-weight:700}
+#goalbar .gp{flex:none;color:var(--acct);font-weight:700}
+#goalbar .gq{flex:none;width:18px;height:18px;border:1px solid var(--line);border-radius:50%;text-align:center;font-size:12px;line-height:16px;color:var(--mut)}
+.modal .chtitle{font-weight:700;margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -243,6 +260,12 @@ button:disabled{opacity:.35;cursor:default}
   </div>
   <h1>ベルトランゲーム</h1>
   <p class="lead">前の数より大きく、前の数の2倍より小さい素数を、順に言っていくゲーム</p>
+
+  <div id="daily" class="daily">
+    <div class="dtop"><span class="dtag">今日のチャレンジ</span><span id="daily-date"></span><span id="daily-done" class="ddone hidden">達成 ✓</span></div>
+    <div class="dmain"><div id="daily-title" class="dtitle"></div><button id="daily-go" class="dgo">挑戦</button></div>
+    <details class="ddesc"><summary>説明</summary><p id="daily-desc"></p><p id="daily-set" class="dset"></p></details>
+  </div>
 
   <h2>プレイヤー</h2>
   <div class="split" id="modes"><button data-mode="solo">1人で練習</button><button data-mode="cpu">CPU対戦</button><button data-mode="vs">誰かと対戦</button></div>
@@ -317,6 +340,8 @@ button:disabled{opacity:.35;cursor:default}
     <div id="turn"><span id="turnname"></span></div>
     <div id="clockbox"><span id="clock" class="num"></span></div>
   </div>
+
+  <div id="goalbar" class="hidden" role="button" tabindex="0"><span class="gt" id="goal-text"></span><span class="gp num" id="goal-prog"></span><span class="gq">?</span></div>
 
   <div id="board">
     <div class="cap"><span>前の数</span><span id="guide" class="num"></span></div>
@@ -492,13 +517,124 @@ function parseBigInput(t){                   // "12345" / "1,234" / "1.234567890
   return null;
 }
 // </PRIME>
+// <DAILY>
+/* ---- デイリーチャレンジ：お題の定義・日付からの選び方・達成の判定（画面や保存に依存しない部分）。tests/test-daily.js が取り出して検査する ---- */
+const DAILY_BASE = { lives:3, hints:1, time:30, pass:true, smallRule:'skip', bigRule:'skip', guide:true, warnSmall:false, warnBig:false };   // 始めたてのときの設定（初期設定と同じ）
+const nextPrimeAbove = n => { let x = n + 1n; while (!isPrime(x)) x++; return x; };               // 言える範囲で一番小さい素数
+const largestPrimeBelowDouble = n => { let x = 2n * n - 1n; while (x > n && !isPrime(x)) x--; return x; };   // 言える範囲で一番大きい素数
+const revDigits = n => BigInt([...n.toString()].reverse().join(''));
+const GOAL_PRED = {                                     // 「〜な素数を言おう」の条件（n は素数として判定済みの数）
+  zero:  n => n.toString().includes('0'),               // 0を含む
+  end1:  n => n % 10n === 1n,                           // 末尾が1
+  mod4:  n => n % 4n === 1n,                            // 4n+1型
+  pal:   n => { const s = n.toString(); return s.length >= 2 && s === [...s].reverse().join(''); },   // 回文素数（2桁以上）
+  emirp: n => { const r = revDigits(n); return r !== n && isPrime(r); },                              // エマープ（回文は除く）
+  mers:  n => n >= 31n && ((n + 1n) & n) === 0n,        // メルセンヌ素数（2のべき乗−1。3と7は簡単すぎるので除く）
+};
+/* お題の一覧（デイリーチャレンジ＝いちばん易しい段階）。goal=達成の条件、n=個数や目標、start=最初の数。
+   ライフ・ヒント・制限時間は DAILY_BASE から。例外は lives / hints で指定（個数は説明に表示される）。cpu=相手のCPUの強さ */
+const DAILY_POOL_0 = [
+  { id:'win-easy',   goal:'win', mode:'cpu', cpu:['easy'] },
+  { id:'win-normal', goal:'win', mode:'cpu', cpu:['normal'], lives:5, hints:5 },
+  { id:'win-2cpu',   goal:'win', mode:'cpu', cpu:['easy', 'easy'] },
+  { id:'c-small5',   goal:'smallest', n:5,  mode:'cpu', cpu:['max'] },
+  { id:'c-large3',   goal:'largest',  n:3,  mode:'cpu', cpu:['max'] },
+  { id:'c-streaks4', goal:'streakS',  n:4,  mode:'cpu', cpu:['max'] },
+  { id:'c-streakl3', goal:'streakL',  n:3,  mode:'cpu', cpu:['max'] },
+  { id:'c-reach1k',  goal:'reach',    n:1000, mode:'cpu', cpu:['max'] },
+  { id:'c-count5',   goal:'count',    n:5,  mode:'cpu', cpu:['max'] },
+  { id:'s-reach1k',  goal:'reach', n:1000,  mode:'solo', lives:5, hints:5 },
+  { id:'s-reach10k', goal:'reach', n:10000, mode:'solo', lives:5, hints:5, start:'100' },
+  { id:'s-small10',  goal:'smallest', n:10, mode:'solo' },
+  { id:'s-large5',   goal:'largest',  n:5,  mode:'solo' },
+  { id:'s-streaks8', goal:'streakS',  n:8,  mode:'solo' },
+  { id:'s-streakl5', goal:'streakL',  n:5,  mode:'solo' },
+  { id:'s-count15',  goal:'count',    n:15, mode:'solo' },
+  { id:'s-say59',    goal:'say',      n:59, mode:'solo' },
+  { id:'s-zero',     goal:'pred', pred:'zero',  mode:'solo', start:'50' },
+  { id:'s-end1',     goal:'pred', pred:'end1',  n:3, mode:'solo' },
+  { id:'s-mod4',     goal:'pred', pred:'mod4',  n:3, mode:'solo' },
+  { id:'s-twin',     goal:'twin', mode:'solo', start:'30' },
+  { id:'s-pal',      goal:'pred', pred:'pal',   mode:'solo', start:'50' },
+  { id:'s-emirp',    goal:'pred', pred:'emirp', mode:'solo' },
+  { id:'s-mers',     goal:'pred', pred:'mers',  mode:'solo' },
+];
+const DAILY_POOLS = [DAILY_POOL_0];                     // 段階ごとのお題（0=デイリーチャレンジ。1=ハード、2=ベリーハード は今後）
+
+const PRED_TEXT = {                                     // 条件ごとの［題名, 説明］（題名の {n} は個数）
+  zero:  ['0を含む素数を言おう！', '数字の0を含む素数（例：101、307）を言えば達成です。'],
+  end1:  ['末尾が1の素数を{n}個言おう！', '一の位が1の素数（例：11、31、41）を、合計{n}個言えば達成です。'],
+  mod4:  ['4n+1型の素数を{n}個言おう！', '4で割ると1余る素数（例：5、13、17）を、合計{n}個言えば達成です。'],
+  pal:   ['回文素数を言おう！', '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）を言えば達成です。'],
+  emirp: ['エマープを言おう！', '逆から読むと別の素数になる素数（例：13は31、17は71）を言えば達成です。前後が同じ数（回文）は含みません。'],
+  mers:  ['メルセンヌ素数を言おう！', '2のべき乗より1小さい素数（例：31、127、8191）を言えば達成です。31以上です。'],
+};
+function dailyTexts(d){                                 // 題名と説明（日本語の文言＋差し込む値。表示するときに tr() に通す）
+  const n = d.n;
+  switch (d.goal){
+    case 'win':      return d.cpu.length > 1
+      ? [['{c}人のCPU（{lv}）と同時に戦って勝とう！', { c:d.cpu.length, lvId:d.cpu[0] }], ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}]]
+      : [['CPU（{lv}）と戦って勝とう！', { lvId:d.cpu[0] }], ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}]];
+    case 'smallest': return [['なるべく小さい素数を{n}回言おう！', { n }], ['「なるべく小さい」は、言える範囲（前の数より大きく、2倍より小さい）で一番小さい素数のことです。例：前の数が7なら11。合計{n}回言えば達成です。', { n }]];
+    case 'largest':  return [['なるべく大きい素数を{n}回言おう！', { n }], ['「なるべく大きい」は、言える範囲（前の数より大きく、2倍より小さい）で一番大きい素数のことです。例：前の数が7なら13。合計{n}回言えば達成です。', { n }]];
+    case 'streakS':  return [['なるべく小さい素数を{n}回連続で言おう！', { n }], ['「なるべく小さい」は、言える範囲（前の数より大きく、2倍より小さい）で一番小さい素数のことです。例：前の数が7なら11。自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }]];
+    case 'streakL':  return [['なるべく大きい素数を{n}回連続で言おう！', { n }], ['「なるべく大きい」は、言える範囲（前の数より大きく、2倍より小さい）で一番大きい素数のことです。例：前の数が7なら13。自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }]];
+    case 'reach':    return [['{n}を超えよう！', { n }], ['{n}より大きい数を言えば、その瞬間に達成です。', { n }]];
+    case 'count':    return [['1ゲームで素数を{n}個言おう！', { n }], ['正しい素数を合計{n}個言えば達成です。', { n }]];
+    case 'say':      return [['{n}を言おう！', { n }], ['{n}をちょうど言えば達成です。', { n }]];
+    case 'twin':     return [['差が2の素数の2つ組を言おう！', {}], ['続けて言った2つの素数の差がちょうど2（例：11と13）になれば達成です。間にパスやミスが入ると、数え直しです。', {}]];
+    case 'pred':     return [[PRED_TEXT[d.pred][0], { n: d.n || 1 }], [PRED_TEXT[d.pred][1], { n: d.n || 1 }]];
+  }
+  return [['', {}], ['', {}]];
+}
+function dailyResolve(d, tier){                         // お題の定義 → 遊ぶための設定と文言
+  const [title, desc] = dailyTexts(d);
+  return { id:d.id, tier, goal:d.goal, n:d.n || 1, pred:d.pred || null, mode:d.mode, cpuLv:d.cpu || [], start:d.start || '2',
+    lives: d.lives || DAILY_BASE.lives, hints: d.hints != null ? d.hints : DAILY_BASE.hints, time: d.time != null ? d.time : DAILY_BASE.time, title, desc };
+}
+function mix32(x){ x = Math.imul(x ^ (x >>> 16), 0x7feb352d); x = Math.imul(x ^ (x >>> 15), 0x846ca68b); return (x ^ (x >>> 16)) >>> 0; }
+function dailyOrder(epoch, L, tier){                    // L日ごとの周期の並び順（その周期のうち、全お題が1回ずつ出る）
+  const a = Array.from({ length: L }, (_, i) => i); let s = mix32(epoch * 7919 + tier * 104729 + 12345);
+  for (let i = L - 1; i > 0; i--){ s = mix32(s + 0x9e3779b9); const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function dailyIndex(dayN, L, tier){
+  const epoch = Math.floor(dayN / L), pos = dayN - epoch * L, a = dailyOrder(epoch, L, tier);
+  if (a[0] === dailyOrder(epoch - 1, L, tier)[L - 1]) [a[0], a[1]] = [a[1], a[0]];   // 周期の境目で、同じお題が2日続かないように
+  return a[pos];
+}
+const dayNumber = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / 86400000);        // 1970-01-01 からの日数（端末の日付をそのまま使う）
+function dailyFor(dayN, tier = 0){ const pool = DAILY_POOLS[tier]; return dailyResolve(pool[dailyIndex(dayN, pool.length, tier)], tier); }
+
+const goalInit = () => ({ count: 0, streak: 0, lastOk: null });
+const STREAK_GOALS = new Set(['streakS', 'streakL']);
+function goalOnOk(c, st, n, prev){                      // 人間が正しい素数 n を言ったとき（prev は言う前の前の数）。達成したら true
+  switch (c.goal){
+    case 'smallest': if (n === nextPrimeAbove(prev)) st.count++; return st.count >= c.n;
+    case 'largest':  if (n === largestPrimeBelowDouble(prev)) st.count++; return st.count >= c.n;
+    case 'streakS':  st.count = st.streak = n === nextPrimeAbove(prev) ? st.streak + 1 : 0; return st.streak >= c.n;
+    case 'streakL':  st.count = st.streak = n === largestPrimeBelowDouble(prev) ? st.streak + 1 : 0; return st.streak >= c.n;
+    case 'reach':    return n > BigInt(c.n);
+    case 'count':    st.count++; return st.count >= c.n;
+    case 'say':      return n === BigInt(c.n);
+    case 'pred':     if (GOAL_PRED[c.pred](n)) st.count++; return st.count >= c.n;
+    case 'twin':     { const ok = st.lastOk !== null && n - st.lastOk === 2n; st.lastOk = n; return ok; }
+  }
+  return false;
+}
+function goalOnBreak(c, st){ st.streak = 0; st.lastOk = null; if (STREAK_GOALS.has(c.goal)) st.count = 0; }   // ミスやパスで「連続」は途切れる
+function goalProgress(c, st){                           // 進み具合 [いま, 目標]（表示しないお題は null）
+  if (['smallest', 'largest', 'streakS', 'streakL', 'count'].includes(c.goal) || (c.goal === 'pred' && c.n > 1)) return [Math.min(st.count, c.n), c.n];
+  return null;
+}
+// </DAILY>
 </script>
 
 <script>
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
-const KEY_S = 'bertrand.settings.v3', KEY_B = 'bertrand.best.v1', KEY_R = 'bertrand.reach.v1', KEY_T = 'bertrand.stats.v1', KEY_H = 'bertrand.history.v1';
+const KEY_S = 'bertrand.settings.v3', KEY_B = 'bertrand.best.v1', KEY_R = 'bertrand.reach.v1', KEY_T = 'bertrand.stats.v1', KEY_H = 'bertrand.history.v1', KEY_D = 'bertrand.daily.v1';
 const SHARE_URL = 'https://oknowc.github.io/bertrand-game/';               // 公開URLが決まったらここに入れると、共有文の末尾に付く（空なら、公開ページ上で開いたときだけ自動で付く）
 const UNLOCKS = { xhard: 10n ** 8n, max: 10n ** 16n };   // ベスト到達点がこれを超えると解放（つよすぎ：1億、無敵：1京）
 const CROWNS = [                    // ベスト到達点の桁数で付く王冠（タイトルの 11 / 19 / 37 の上）
@@ -552,7 +688,8 @@ let S = (() => {
   if (!['ja', 'en'].includes(m.lang)) m.lang = /^ja/i.test(navigator.language || '') ? 'ja' : 'en';   // 初回はブラウザの言語に合わせる
   return m;
 })();
-const saveS = () => store.set(KEY_S, JSON.stringify(S));
+let CH = null, S_SAVED = null;                         // デイリーチャレンジ中：CH=お題、S_SAVED=普段の設定（チャレンジ中は S をお題の設定に差し替え、普段の設定は保存も変更もしない）
+const saveS = () => { if (!CH) store.set(KEY_S, JSON.stringify(S)); };
 const fmtGroup = str => groupDigits(str, S.group);     // 設定した桁ごとに「,」を入れる（表示用）
 const fmtGroupHTML = str => fmtGroup(str).replace(/,/g, '<i class="cm">,</i>');   // 等幅フォントでは「,」が広すぎるので、幅を細くした表示用（数字だけの文字列に使う）
 const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.length - c + c * 0.45; };   // 文字数の目安（「,」は細いので0.45文字分）
@@ -597,6 +734,30 @@ const EN = {
   'この端末・ブラウザでは使えません（iPhoneのSafariは非対応）':'Not available on this device/browser (not supported by iPhone Safari)',
   'けた区切り':'Digit grouping', '大きな数を「,」で区切って読みやすくします':'Separate large numbers with "," to make them easier to read', 'なし':'Off', '3けた':'3 digits', '4けた':'4 digits',
   '言語':'Language', '言語を切り替えます（対戦中は変更できません）':'Switch the language (not available during a game)', '閉じる':'Close',
+  /* ---- デイリーチャレンジ ---- */
+  '今日のチャレンジ':"Today\'s challenge", '挑戦':'Play', '達成 ✓':'Done ✓', '説明':'Details', '（最初の数：{s}）':' (starting number: {s})',
+  'ライフ{l}・ヒント{h}回・1手{t}秒':'Lives {l} · Hints {h} · {t} s per move',
+  '達成！':'Challenge complete!', '残念！':'Not this time', '今回は届きませんでした。何度でも挑戦できます。':'You did not make it this time. You can try as many times as you like.',
+  'デイリーチャレンジ':'Daily challenge', 'お題':'Challenge',
+  'ベルトランゲームの今日のチャレンジ（{d}）を達成！「{t}」':'I completed today\'s Bertrand Game challenge ({d})! "{t}"',
+  'CPU（{lv}）と戦って勝とう！':'Beat a CPU ({lv})!', '{c}人のCPU（{lv}）と同時に戦って勝とう！':'Beat {c} CPUs ({lv}) at the same time!',
+  'ライフがなくなると脱落します。最後まで残れば勝ちです。':'You are out when your lives run out. Be the last one standing to win.',
+  'なるべく小さい素数を{n}回言おう！':'Say the smallest possible prime {n} times!', 'なるべく大きい素数を{n}回言おう！':'Say the largest possible prime {n} times!',
+  'なるべく小さい素数を{n}回連続で言おう！':'Say the smallest possible prime {n} times in a row!', 'なるべく大きい素数を{n}回連続で言おう！':'Say the largest possible prime {n} times in a row!',
+  '「なるべく小さい」は、言える範囲（前の数より大きく、2倍より小さい）で一番小さい素数のことです。例：前の数が7なら11。合計{n}回言えば達成です。':'"Smallest possible" means the smallest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 11. Say it {n} times in total to complete the challenge.',
+  '「なるべく大きい」は、言える範囲（前の数より大きく、2倍より小さい）で一番大きい素数のことです。例：前の数が7なら13。合計{n}回言えば達成です。':'"Largest possible" means the largest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 13. Say it {n} times in total to complete the challenge.',
+  '「なるべく小さい」は、言える範囲（前の数より大きく、2倍より小さい）で一番小さい素数のことです。例：前の数が7なら11。自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'"Smallest possible" means the smallest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 11. Say it {n} times in a row on your own turns to complete the challenge. Saying any other number or making a mistake resets the count.',
+  '「なるべく大きい」は、言える範囲（前の数より大きく、2倍より小さい）で一番大きい素数のことです。例：前の数が7なら13。自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'"Largest possible" means the largest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 13. Say it {n} times in a row on your own turns to complete the challenge. Saying any other number or making a mistake resets the count.',
+  '{n}を超えよう！':'Go beyond {n}!', '{n}より大きい数を言えば、その瞬間に達成です。':'Say a number greater than {n} to complete the challenge instantly.',
+  '1ゲームで素数を{n}個言おう！':'Say {n} primes in one game!', '正しい素数を合計{n}個言えば達成です。':'Say {n} correct primes in total to complete the challenge.',
+  '{n}を言おう！':'Say {n}!', '{n}をちょうど言えば達成です。':'Say exactly {n} to complete the challenge.',
+  '差が2の素数の2つ組を言おう！':'Say a pair of primes that differ by 2!', '続けて言った2つの素数の差がちょうど2（例：11と13）になれば達成です。間にパスやミスが入ると、数え直しです。':'Complete the challenge when two primes you say in a row differ by exactly 2 (e.g. 11 and 13). A pass or a mistake in between resets it.',
+  '0を含む素数を言おう！':'Say a prime containing the digit 0!', '数字の0を含む素数（例：101、307）を言えば達成です。':'Say a prime that contains the digit 0 (e.g. 101, 307) to complete the challenge.',
+  '末尾が1の素数を{n}個言おう！':'Say {n} primes ending in 1!', '一の位が1の素数（例：11、31、41）を、合計{n}個言えば達成です。':'Say {n} primes whose last digit is 1 (e.g. 11, 31, 41) in total to complete the challenge.',
+  '4n+1型の素数を{n}個言おう！':'Say {n} primes of the form 4n+1!', '4で割ると1余る素数（例：5、13、17）を、合計{n}個言えば達成です。':'Say {n} primes that leave remainder 1 when divided by 4 (e.g. 5, 13, 17) in total to complete the challenge.',
+  '回文素数を言おう！':'Say a palindromic prime!', '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）を言えば達成です。':'Say a prime with 2 or more digits that reads the same forwards and backwards (e.g. 11, 101, 131) to complete the challenge.',
+  'エマープを言おう！':'Say an emirp!', '逆から読むと別の素数になる素数（例：13は31、17は71）を言えば達成です。前後が同じ数（回文）は含みません。':'Say a prime that becomes a different prime when its digits are reversed (e.g. 13 and 31, 17 and 71). Palindromes do not count.',
+  'メルセンヌ素数を言おう！':'Say a Mersenne prime!', '2のべき乗より1小さい素数（例：31、127、8191）を言えば達成です。31以上です。':'Say a prime that is one less than a power of 2 (e.g. 31, 127, 8191). It must be 31 or more.',
   // ---- 統計・履歴 ----
   '日別（7日）':'Daily (7 days)', '週別（8週）':'Weekly (8 weeks)', '履歴':'History', '期間':'Period', '回数':'Games',
   '成功<br>手数':'Successful<br>moves', '最高<br>到達点':'Best<br>reach', '最多手数<br>（1人）':'Most moves<br>(solo)',
@@ -706,7 +867,7 @@ function plan(){                                   // この設定で遊ぶプ�
   return Array.from({length:S.vsN}, (_, i) => ({cpu:false, def:tr('プレイヤー{n}', { n: i + 1 })}));
 }
 const effLives = i => Math.min(9, Math.max(1, S.lives + S.hand[i]));
-const effLevel = ci => { const v = S.cpuLv[ci]; return lvOpen(v) ? v : openLevels().pop(); };   // 解放前の強さは、いま選べる一番強いものとして扱う
+const effLevel = ci => { const v = S.cpuLv[ci]; return CH || lvOpen(v) ? v : openLevels().pop(); };   // 解放前の強さは、いま選べる一番強いものとして扱う
 
 const COUNT = {
   solo:{ key:null,   lo:1, hi:1, label:'人数（1人で練習）' },
@@ -772,6 +933,7 @@ function renderSetup(){
   $('#best').innerHTML = `${tr('ベスト手数（1人で練習）：')}<b>${bm ? tr('{n} 手', { n: bm }) : '―'}</b><br>${tr('ベスト到達点：')}<b class="num">${br > 0n ? fmtCompact(br) : '―'}</b>`;
   $('#btn-share-best').disabled = !bm && br === 0n;
   CROWNS.forEach(c => $('#crown-' + c.id).classList.toggle('hidden', digitsOf(br) < c.digits));
+  renderDaily();
 }
 document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.mode; saveS(); renderSetup(); }));
 $('#n-count').addEventListener('change', () => {
@@ -1091,6 +1253,75 @@ $('#btn-share-best').addEventListener('click', () => {
     lower: [[tr('記録'), tr('これまでのベスト')]] });
 });
 
+/* ================= デイリーチャレンジ（画面・保存まわり） ================= */
+function loadDaily(){ try { const o = JSON.parse(store.get(KEY_D) || '{}'); return o && typeof o === 'object' ? o : {}; } catch(e){ return {}; } }
+function chRecord(c, ok, moves){                       // 日付ごと・段階ごとの結果を保存（成功したか、挑戦回数、最少手数）
+  const all = loadDaily(), day = all[c.dateKey] || (all[c.dateKey] = {}), t = day[c.tier] || (day[c.tier] = { ok: 0, tries: 0 });
+  t.tries++; if (ok){ t.ok = 1; if (!t.moves || moves < t.moves) t.moves = moves; }
+  const keys = Object.keys(all).sort(); while (keys.length > 120) delete all[keys.shift()];
+  store.set(KEY_D, JSON.stringify(all)); return t;
+}
+function todaysChallenge(){
+  const t = new Date(), y = t.getFullYear(), m = t.getMonth() + 1, d = t.getDate();
+  return { ...dailyFor(dayNumber(y, m, d), 0), dateKey: `${y}-${pad2(m)}-${pad2(d)}`, dateLabel: `${m}/${d}` };
+}
+function chVars(c, v){ const o = { ...v }; if (o.lvId) o.lv = lvn(o.lvId); if (c.goal === 'reach' || c.goal === 'say') o.n = fmtGroup(String(o.n)); return o; }
+const chTitle = c => tr(c.title[0], chVars(c, c.title[1])) + (c.start !== '2' ? tr('（最初の数：{s}）', { s: fmtGroup(c.start) }) : '');
+const chDesc = c => tr(c.desc[0], chVars(c, c.desc[1]));
+const chSettings = c => tr('ライフ{l}・ヒント{h}回・1手{t}秒', { l: c.lives, h: c.hints, t: c.time });
+function renderDaily(){
+  const c = todaysChallenge(), done = !!((loadDaily()[c.dateKey] || {})[c.tier] || {}).ok;
+  $('#daily-date').textContent = c.dateLabel; $('#daily-title').textContent = chTitle(c);
+  $('#daily-desc').textContent = chDesc(c); $('#daily-set').textContent = chSettings(c);
+  $('#daily-done').classList.toggle('hidden', !done);
+}
+function chStart(c){                                    // お題の設定を重ねて始める（普段の設定は S_SAVED に取っておき、終わったら戻す）
+  if (CH) chExit();
+  CH = c; S_SAVED = S;
+  S = Object.assign({}, S_SAVED, DAILY_BASE, {
+    mode: c.mode, cpuN: Math.max(1, c.cpuLv.length), cpuLv: Array.from({ length: 8 }, (_, i) => c.cpuLv[i] || 'normal'),
+    hand: Array(9).fill(0), start: c.start, lives: c.lives, hints: c.hints, time: c.time, afterOut: 'keep', pause: false });
+  startGame();
+}
+function chExit(){
+  if (!CH) return;
+  const kept = S; S = S_SAVED; S_SAVED = null; CH = null;
+  ['se', 'vib', 'group', 'lang'].forEach(k => { S[k] = kept[k]; });   // チャレンジ中に変えた音・振動・けた区切り・言語だけは、普段の設定にも反映する
+  saveS();
+}
+function renderGoal(){
+  const bar = $('#goalbar'), on = !!(G && G.ch && CH); bar.classList.toggle('hidden', !on); if (!on) return;
+  const pr = goalProgress(CH, G.ch.st);
+  $('#goal-text').textContent = chTitle(CH); $('#goal-prog').textContent = pr ? `${pr[0]} / ${pr[1]}` : '';
+}
+function openGoalInfo(){
+  if (!CH) return;
+  openSheet(`<h3>${esc(chTitle(CH))}</h3><p>${esc(chDesc(CH))}</p><p class="muted">${esc(chSettings(CH))}</p>
+    <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => box.querySelector('#sh-close').addEventListener('click', closeSheet));
+}
+function finishChallenge(ok){
+  const g = G; if (!g || g.chDone) return;
+  g.chDone = true; g.over = true; g.busy = true; g.deadline = null; renderAll(); releaseWake();
+  const c = CH, me = g.players.find(p => !p.cpu), moves = me ? me.moves : 0, title = chTitle(c);
+  chRecord(c, ok, moves);
+  let html;
+  if (ok){
+    html = `<h3>${tr('達成！')}</h3><p class="chtitle">${esc(title)}</p><div class="big num">${tr('{n} 手', { n: moves })}</div>`;
+    g.shareText = tr('ベルトランゲームの今日のチャレンジ（{d}）を達成！「{t}」', { d: c.dateLabel, t: title });
+    g.shareInfo = { rcap: tr('デイリーチャレンジ'), mcap: tr('手数'), reach: c.dateLabel, moves: String(moves),
+      lower: [[tr('お題'), title], [tr('制限時間'), c.time ? tr('{n}秒', { n: c.time }) : tr('制限なし')], [tr('ライフ'), String(c.lives)]] };
+    html += `<div class="btns"><button id="r-menu">${tr('メニューへ')}</button><button id="r-share">${tr('共有')}</button><button class="pri" id="r-again">${tr('もう一度')}</button></div>`;
+  } else {
+    html = `<h3>${tr('残念！')}</h3><p class="chtitle">${esc(title)}</p><p class="muted">${tr('今回は届きませんでした。何度でも挑戦できます。')}</p>
+      <div class="btns"><button id="r-menu">${tr('メニューへ')}</button><button class="pri" id="r-again">${tr('もう一度')}</button></div>`;
+  }
+  $('#modal').innerHTML = html; $('#overlay').classList.remove('hidden');
+  $('#r-menu').onclick = backToSetup; $('#r-again').onclick = startGame;
+  if (ok){ $('#r-share').onclick = () => openShare(g.shareText, g.shareInfo); SE.win(); }
+}
+$('#daily-go').addEventListener('click', () => chStart(todaysChallenge()));
+$('#goalbar').addEventListener('click', openGoalInfo);
+
 /* ================= ゲーム ================= */
 let G = null;
 const curP = () => G.players[G.cur];
@@ -1102,7 +1333,8 @@ const canInput = () => G && !G.over && !G.busy && !curP().cpu;
 const now = () => performance.now();
 
 function startGame(){
-  const start = normStart(S.start);
+  shownSec = null;                                       // 前の対戦の残り秒の表示を引きずらない（言語を切り替えた直後に、前の言語のまま残るのを防ぐ）
+  const start = CH ? BigInt(CH.start) : normStart(S.start);     // お題の最初の数は、ベスト到達点による上限の対象外
   const players = plan().map((q, i) => ({
     name: (!q.cpu && S.names[i].trim()) || q.def, cpu: q.cpu, level: q.cpu ? effLevel(q.ci) : null,
     lives: effLives(i), alive: true, hints: S.hints, moves: 0, reach: 0n,
@@ -1110,7 +1342,7 @@ function startGame(){
   const h0 = players.find(p => !p.cpu);
   G = { players, start, prev: start, hist: [{n:start}], cur: 0, over: false, busy: false, typed: '', deadline: null,
         cfg: { mode: S.mode, time: S.time, lives: (h0 || players[0]).lives },
-        last: {kind:'start'}, out: [], notes: [], newReach: false, elimMsg: null, shareText: '' };
+        last: {kind:'start'}, out: [], notes: [], newReach: false, elimMsg: null, shareText: '', ch: CH ? { st: goalInit() } : null };
   showGame();
   beginTurn(true);
 }
@@ -1123,8 +1355,8 @@ function showGame(){
   pushGameState(); acquireWake();
 }
 function backToSetup(){
-  if (G && !G.over){ G.over = true; recordStats(G, false); recordHistory(G, 'quit'); }
-  releaseWake(); popGameState();
+  if (G && !G.over){ G.over = true; if (!G.ch){ recordStats(G, false); recordHistory(G, 'quit'); } }
+  releaseWake(); popGameState(); chExit();
   ['#overlay', '#cover', '#screen-game'].forEach(s => $(s).classList.add('hidden'));
   closeSheet();
   $('#screen-setup').classList.remove('hidden'); renderSetup();
@@ -1209,12 +1441,12 @@ function submit(timeout = false){
 }
 
 function success(n){
-  const g = G, p = curP();
+  const g = G, p = curP(), prev0 = g.prev;
   p.moves++; g.hist.push({n}); g.prev = n;
   const notes = [];
   if (!p.cpu){                                         // 人間の記録だけを更新
     if (n > p.reach) p.reach = n;
-    const before = bestReach();
+    const before = CH ? 10n ** 400n : bestReach();   // チャレンジ中は、ベスト・王冠・CPUの解放を動かさない（前の記録を巨大にして、下の判定をすべて無効にする）
     if (n > before){ store.set(KEY_R, n.toString()); g.newReach = true; }
     for (const id of ['xhard', 'max']) if (before <= UNLOCKS[id] && n > UNLOCKS[id]){
       g.notes.push(tr(id === 'max' ? 'CPU「無敵」を解放しました' : 'CPU「つよすぎ」を解放しました')); notes.push(tr(id === 'max' ? '無敵解放！' : 'つよすぎ解放！'));
@@ -1225,6 +1457,7 @@ function success(n){
   }
   g.last = {kind:'ok', name:p.name, n, note:notes.join(tr(' ／ '))};
   SE.ok();
+  if (g.ch && !p.cpu && goalOnOk(CH, g.ch.st, n, prev0)) return finishChallenge(true);     // 目標を満たした瞬間に成功で終了
   g.cur = nextAlive(g.cur); beginTurn(false);
 }
 
@@ -1241,7 +1474,7 @@ function fail(reason, n){
     if (p.cpu) cpuTurn(); return;
   }
   SE.miss(); if (!p.cpu) buzz([160, 70, 160]);
-  p.lives--;
+  p.lives--; if (g.ch && !p.cpu) goalOnBreak(CH, g.ch.st);
   if (p.lives > 0){
     g.typed = ''; g.last = {...base, note:tr('ライフ −1（残り {n}）', { n: p.lives })}; startClock(); renderAll();
     if (p.cpu) cpuTurn(); return;
@@ -1252,13 +1485,18 @@ function fail(reason, n){
 function pass(){
   if (!canInput() || !S.pass) return;
   const g = G, p = curP(); if (p.lives <= 1) return;
-  p.lives--;
+  p.lives--; if (g.ch) goalOnBreak(CH, g.ch.st);
   g.last = {kind:'pass', name:p.name, note:tr('ライフ −1（残り {n}）', { n: p.lives })};
   g.cur = nextAlive(g.cur); beginTurn(false);
 }
 
 function eliminate(p, last){
-  const g = G; p.alive = false; g.out.push(p); g.busy = true; g.deadline = null;
+  const g = G;
+  if (g.ch && !p.cpu){                                   // チャレンジでは、自分が脱落したら失敗（観戦はしない）
+    p.alive = false; g.busy = true; g.deadline = null; last.note = tr('脱落'); last.out = true; g.last = last; g.elimMsg = tr('{name} は脱落しました', { name: p.name });
+    renderAll(); setTimeout(() => { if (G === g) finishChallenge(false); }, 1200); return;
+  }
+  p.alive = false; g.out.push(p); g.busy = true; g.deadline = null;
   last.note = tr('脱落'); last.out = true; g.last = last; g.elimMsg = tr('{name} は脱落しました', { name: p.name });
   const left = alive();
   if (left.length <= 1 || g.players.length === 1){ renderAll(); setTimeout(() => { if (G === g) endGame(); }, 1600); return; }
@@ -1269,6 +1507,7 @@ function eliminate(p, last){
 
 function endGame(){
   const g = G; g.over = true; g.deadline = null; renderAll();
+  if (g.ch) return finishChallenge(humanAlive());          // チャレンジは、統計・履歴・ベストに記録しない
   releaseWake();
   recordStats(g, true);
   recordHistory(g, g.players.length === 1 ? 'end' : g.cfg.mode === 'cpu' ? ((alive()[0] || {}).cpu ? 'lose' : 'win') : 'end');
@@ -1375,7 +1614,7 @@ function coverSummary(){                               // 回す途中の画面�
   if (l.out) return tr('前の人：脱落');
   return l.kind === 'pass' ? tr('前の人：パス') : tr('前の人の判定：{j}', { j: judgeText(l) });
 }
-function renderAll(){ renderPlayers(); renderTurn(); renderPrev(); renderJudge(); renderInput(); renderButtons(); renderHist(); }
+function renderAll(){ renderGoal(); renderPlayers(); renderTurn(); renderPrev(); renderJudge(); renderInput(); renderButtons(); renderHist(); }
 
 function renderPlayers(){
   $('#players').innerHTML = G.players.map((p, i) =>
@@ -1432,7 +1671,8 @@ function renderHist(){
   el.scrollLeft = el.scrollWidth;
 }
 
-window.__game = { get G(){ return G; }, get S(){ return S; } };   // テスト用
+window.__game = { get G(){ return G; }, get S(){ return S; },
+  daily(id, dayOffset = 0){ const d = DAILY_POOL_0.find(x => x.id === id); const c = { ...dailyResolve(d, 0), dateKey: 'test', dateLabel: '12/18' }; chStart(c); } };   // テスト用
 captureStatic(); applyLang();
 renderSetup();
 })();
