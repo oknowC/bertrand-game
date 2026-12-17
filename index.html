@@ -72,6 +72,7 @@ input:disabled{background:var(--sub);color:var(--mut)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 4px;border-bottom:1px solid var(--sub)}
 .row .lb{font-size:15px;flex:1;min-width:0}
 .row small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
+#cpu-help,#start-help{white-space:pre-line}
 .row.stack{display:block}
 .row.stack .lb{margin-bottom:5px}
 .split{display:flex;width:100%}
@@ -111,8 +112,10 @@ summary{cursor:pointer;color:var(--acct);font-size:14px;padding:6px 0}
 .foot{font-size:12px;color:var(--mut);margin:18px 2px 0}
 .muted{color:var(--mut);font-size:14px;margin:6px 0 0}
 .howto p{margin:8px 0}
-.howto table{border-collapse:collapse;width:100%;font-size:12.5px}
-.howto td,.howto th{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.howto table{border-collapse:collapse;width:100%;font-size:12px}
+.howto td:first-child,.howto th:first-child{white-space:nowrap;width:1%}   /* 「強さ」の列は折り返さず、残りを「避けるもの」に回す */
+.howto td:nth-child(3),.howto th:nth-child(3){width:36%}
+.howto td,.howto th{border:1px solid var(--line);padding:5px 5px;text-align:left;vertical-align:top}
 .howto th{background:var(--sub);font-weight:600}
 .howto .refs{margin-top:16px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
 .howto .refs ul{margin:4px 0 8px;padding-left:1.3em}
@@ -261,11 +264,11 @@ button:disabled{opacity:.35;cursor:default}
     <div class="split"><button class="tg" data-tg="guide"></button><button class="tg" data-tg="warnSmall"></button><button class="tg" data-tg="warnBig"></button></div></div>
   <div class="row"><span class="lb">制限時間（秒）<small>0〜60。0で制限なし。時間切れはミス</small></span>
     <input type="number" id="time" min="0" max="60" inputmode="numeric"></div>
-  <div class="row"><span class="lb">パス<small>ライフを1つ使って手番を飛ばす（ライフ1では使えない）</small></span>
+  <div class="row"><span class="lb">パス<small>ライフを1つ使って手番を飛ばす<br>（ライフ1では使えない）</small></span>
     <button class="tg solo" data-tg="pass"></button></div>
   <div class="row"><span class="lb">ヒント回数<small>範囲内の素数を1つ教える</small></span>
     <input type="number" id="hints" min="0" max="9" inputmode="numeric"></div>
-  <div class="row"><span class="lb">手番の前にポーズ<small>複数人で端末を回すとき用（人間が2人以上のとき）</small></span>
+  <div class="row"><span class="lb">手番の前にポーズ<small>複数人で端末を回すとき用<br>（人間が2人以上のとき）</small></span>
     <button class="tg solo" data-tg="pause"></button></div>
   <div class="row stack"><div class="lb">脱落者が出たあとの前の数</div>
     <div class="split" data-seg="afterOut"><button data-v="keep">そのまま</button><button data-v="reset">最初の数に戻す</button></div></div>
@@ -288,11 +291,11 @@ button:disabled{opacity:.35;cursor:default}
     <p data-i18n="howto.cpu"><b>CPUの強さ</b>　CPUは人間と同じで、素数かどうかを正確には知りません。「ぱっと見で合成数と分かる数」を避けて、残った数からランダムに選びます。強さは、全員まとめて、または「名前・ライフ」でCPUごとに設定できます。</p>
     <table data-i18n="howto.table">
       <tr><th>強さ</th><th>避けるもの</th><th>ミスする確率の目安<br>（前の数が 100 / 1000 / 1万 / 100万 のとき）</th></tr>
-      <tr><td>よわい</td><td>2と5の倍数。1000以下では3の倍数、49、77</td><td>33% / 68% / 74% / 83%</td></tr>
-      <tr><td>ふつう</td><td>13までの素数の倍数。1000以下の合成数すべて</td><td>0% / 33% / 46% / 65%</td></tr>
-      <tr><td>つよい</td><td>31までの素数の倍数。10000以下の合成数すべて。さらに3回に1回は必ず素数を言う</td><td>0% / 0% / 23% / 36%</td></tr>
-      <tr><td>つよすぎ</td><td>997までの素数の倍数。1億以下の合成数すべて。さらに20回に19回は必ず素数を言う</td><td>100万までは0%<br>前の数が 1億 / 1兆 / 1京 のとき：<br>2% / 3% / 3%<br>ベスト到達点が1億を超えると解放</td></tr>
-      <tr><td>無敵</td><td>すべて（素数だけを言う）</td><td>常に0%。ベスト到達点が1京を超えると解放</td></tr>
+      <tr><td>よわい</td><td>2と5の倍数<br>1000以下では3の倍数、49、77</td><td>33% / 68% / 74% / 83%</td></tr>
+      <tr><td>ふつう</td><td>13までの素数の倍数<br>1000以下の合成数すべて</td><td>0% / 33% / 46% / 65%</td></tr>
+      <tr><td>つよい</td><td>31までの素数の倍数<br>10000以下の合成数すべて<br>さらに3回に1回は必ず素数を言う</td><td>0% / 0% / 23% / 36%</td></tr>
+      <tr><td>つよすぎ</td><td>997までの素数の倍数<br>1億以下の合成数すべて<br>さらに20回に19回は必ず素数を言う</td><td>3%（前の数が1京）</td></tr>
+      <tr><td>無敵</td><td>すべて（素数だけを言う）</td><td>常に0%<br>ベスト到達点が1京を超えると解放</td></tr>
     </table>
     <p data-i18n="howto.keys">キーボード：数字キー／<code>Backspace</code>で1文字消す／<code>Esc</code>でクリア／<code>Enter</code>で回答／<code>H</code>でヒント</p>
     <div class="refs" data-i18n="howto.refs">
@@ -567,9 +570,9 @@ const EN = {
   '範囲外の数':'Out-of-range numbers', '押すと「ミス」「ノーカウント（やり直し）」が切り替わります':'Tap to switch between "Miss" and "No count (try again)"',
   'ガイドと警告':'Guide & warnings', '押すとON／OFF。警告は入力中に表示されます':'Tap to turn ON/OFF. Warnings appear while you type',
   '制限時間（秒）':'Time limit (sec)', '0〜60。0で制限なし。時間切れはミス':'0–60. 0 = no limit. Running out of time counts as a miss',
-  'パス':'Pass', 'ライフを1つ使って手番を飛ばす（ライフ1では使えない）':'Spend 1 life to skip your turn (not usable at 1 life)',
+  'パス':'Pass', 'ライフを1つ使って手番を飛ばす':'Spend 1 life to skip your turn', '（ライフ1では使えない）':'(not usable at 1 life)',
   'ヒント回数':'Hints', '範囲内の素数を1つ教える':'Reveals one prime in the range',
-  '手番の前にポーズ':'Pause before each turn', '複数人で端末を回すとき用（人間が2人以上のとき）':'For passing the device around (2+ human players)',
+  '手番の前にポーズ':'Pause before each turn', '複数人で端末を回すとき用':'For passing the device around', '（人間が2人以上のとき）':'(2+ human players)',
   '脱落者が出たあとの前の数':'Previous number after an elimination', 'そのまま':'Keep', '最初の数に戻す':'Reset to starting number',
   '遊び方':'How to play', '前の数':'Previous number', '前の数の2倍':'2 × previous', '含まない':'excluded',
   'この間の素数だけ言える（例：11 → 13・17・19）':'Only primes in between (e.g. 11 → 13, 17, 19)',
@@ -583,7 +586,7 @@ const EN = {
   '人数（1人で練習）':'Players (solo practice)', 'CPUの人数（最大8人）':'Number of CPUs (max 8)', '人数（最大9人）':'Players (max 9)',
   '{a}を減らす':'Decrease {a}', '{a}を増やす':'Increase {a}', 'ライフ':'Lives', '基本ライフ':'Base lives', '全員の初期値（1〜9）':'Starting value for everyone (1–9)',
   '{a}の強さ（押すと切り替え）':'{a}: strength (tap to change)', '名前':'Name',
-  '最小 2・最大 {m}（ベスト到達点の平方根まで）':'Min 2 · Max {m} (up to the square root of your best reach)',
+  '最小 2・最大 {m}':'Min 2 · Max {m}', '（ベスト到達点の平方根まで）':'(up to the square root of your best reach)',
   '「無敵」は、ベスト到達点が1京を超えると解放されます':'"Invincible" unlocks when your best reach exceeds 10 quadrillion (10^16)', '「つよすぎ」は、ベスト到達点が1億を超えると解放されます':'"Very strong" unlocks when your best reach exceeds 100 million',
   'ベスト手数（1人で練習）：':'Best moves (solo): ', 'ベスト到達点：':'Best reach: ',
   '前の数以下':'Number ≤ previous', '2倍以上':'Number ≥ 2× previous', 'ミス':'Miss', 'ノーカウント':'No count',
@@ -645,11 +648,11 @@ const EN_HTML = {
   'howto.crown':`<b>Crowns:</b> Crowns are added to the title when your best reach hits 25, 50 and 100 digits. It's very hard, but give it a try!`,
   'howto.cpu':`<b>CPU strength</b>　Like humans, CPUs don't know for sure whether a number is prime. They avoid numbers that "obviously look composite" and pick at random from what's left. You can set the strength for all CPUs at once, or per CPU under "Names &amp; lives".`,
   'howto.table':`<tr><th>Strength</th><th>What it avoids</th><th>Approx. miss rate<br>(when the previous number is 100 / 1,000 / 10,000 / 1,000,000)</th></tr>
-      <tr><td>Weak</td><td>Multiples of 2 and 5. Up to 1,000: multiples of 3, 49 and 77</td><td>33% / 68% / 74% / 83%</td></tr>
-      <tr><td>Normal</td><td>Multiples of primes up to 13. All composites up to 1,000</td><td>0% / 33% / 46% / 65%</td></tr>
-      <tr><td>Strong</td><td>Multiples of primes up to 31. All composites up to 10,000. Also, 1 time in 3 it always says a prime</td><td>0% / 0% / 23% / 36%</td></tr>
-      <tr><td>Very strong</td><td>Multiples of primes up to 997. All composites up to 100 million. Also, 19 times in 20 it always says a prime</td><td>0% up to 1,000,000<br>When the previous number is 100 million / 1 trillion / 10 quadrillion:<br>2% / 3% / 3%<br>Unlocks when your best reach exceeds 100 million</td></tr>
-      <tr><td>Invincible</td><td>Everything (only says primes)</td><td>Always 0%. Unlocks when your best reach exceeds 10 quadrillion</td></tr>`,
+      <tr><td>Weak</td><td>Multiples of 2 and 5<br>Up to 1,000: multiples of 3, 49 and 77</td><td>33% / 68% / 74% / 83%</td></tr>
+      <tr><td>Normal</td><td>Multiples of primes up to 13<br>All composites up to 1,000</td><td>0% / 33% / 46% / 65%</td></tr>
+      <tr><td>Strong</td><td>Multiples of primes up to 31<br>All composites up to 10,000<br>Also, 1 time in 3 it always says a prime</td><td>0% / 0% / 23% / 36%</td></tr>
+      <tr><td>Very strong</td><td>Multiples of primes up to 997<br>All composites up to 100 million<br>Also, 19 times in 20 it always says a prime</td><td>3% (when the previous number is 10 quadrillion)</td></tr>
+      <tr><td>Invincible</td><td>Everything (only says primes)</td><td>Always 0%<br>Unlocks when your best reach exceeds 10 quadrillion</td></tr>`,
   'howto.keys':`Keyboard: digit keys / <code>Backspace</code> deletes one digit / <code>Esc</code> clears / <code>Enter</code> submits / <code>H</code> for a hint`,
   'howto.refs':`<p><b>References</b><br><small>* These are not definitive sources — just examples the creator found with a quick web search.</small></p>
       <ul>
@@ -750,7 +753,7 @@ function renderSetup(){
   ce.min = cm.lo; ce.max = cm.hi; ce.disabled = !cm.key; ce.value = cm.key ? S[cm.key] : 1; $('#count-label').textContent = tr(cm.label);
   $('#time').value = S.time; $('#hints').value = S.hints;
   $('#start').value = fmtCompact(st);
-  $('#start-help').textContent = tr('最小 2・最大 {m}（ベスト到達点の平方根まで）', { m: fmtCompact(mx) });
+  $('#start-help').textContent = tr('最小 2・最大 {m}', { m: fmtCompact(mx) }) + '\n' + tr('（ベスト到達点の平方根まで）');
   document.querySelectorAll('.tg[data-tg]').forEach(b => {
     const t = TOGGLES[b.dataset.tg], v = S[b.dataset.tg];
     b.textContent = (t.label ? tr(t.label) + '\n' : '') + tr(t.text(v)); b.classList.toggle('on', !!t.on(v));
@@ -760,7 +763,7 @@ function renderSetup(){
     const b = document.querySelector(`[data-seg="cpuAll"] [data-v="${id}"]`), o = lvOpen(id);
     b.disabled = !o; b.textContent = lvn(id) + (o ? '' : ' 🔒');
   });
-  $('#cpu-help').textContent = ['xhard', 'max'].filter(id => !lvOpen(id)).map(id => tr(id === 'max' ? '「無敵」は、ベスト到達点が1京を超えると解放されます' : '「つよすぎ」は、ベスト到達点が1億を超えると解放されます')).join(' ');
+  $('#cpu-help').textContent = ['xhard', 'max'].filter(id => !lvOpen(id)).map(id => tr(id === 'max' ? '「無敵」は、ベスト到達点が1京を超えると解放されます' : '「つよすぎ」は、ベスト到達点が1億を超えると解放されます')).join('\n');
   const act = S.cpuLv.slice(0, S.cpuN);
   document.querySelectorAll('[data-seg="cpuAll"] button').forEach(b => b.classList.toggle('on', act.every(v => v === b.dataset.v)));
   document.querySelectorAll('[data-seg="afterOut"] button').forEach(b => b.classList.toggle('on', b.dataset.v === S.afterOut));
