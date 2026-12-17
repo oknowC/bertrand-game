@@ -212,18 +212,14 @@ button:disabled{opacity:.35;cursor:default}
 .sharetxt{background:var(--sub);border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;word-break:break-all;margin:10px 0}
 .sharebtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sharebtns a,.sharebtns button{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:12px 6px;font-size:15px;color:var(--ink);text-decoration:none;background:var(--bg)}
-.daily{border:1px solid var(--line);border-radius:12px;padding:9px 12px 8px;margin:0 0 14px;background:var(--sub)}
-.daily .dtop{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
-.daily .dtag{font-weight:700;color:var(--acct)}
-.daily .ddone{margin-left:auto;font-weight:700;color:var(--acct)}
-.daily .dmain{display:flex;align-items:center;gap:10px;margin-top:3px}
-.daily .dtitle{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35}
-.daily .dgo{flex:none;border:0;border-radius:8px;background:var(--acc);color:#fff;font-size:15px;font-weight:700;padding:10px 16px}
-.daily .dgo:active{opacity:.85}
-.daily details{margin-top:4px}
-.daily summary{font-size:12px;color:var(--acct);cursor:pointer}
-.daily .ddesc p{margin:4px 0 0;font-size:12.5px;line-height:1.5}
-.daily .dset{color:var(--mut)}
+#btn-cal{position:fixed;top:calc(50px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--veil2);display:grid;place-items:center;z-index:5;padding:0;color:var(--mut)}
+#btn-cal svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#btn-cal .dot{position:absolute;top:-1px;right:-1px;width:11px;height:11px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
+.dsheet .dtop{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.dsheet .dtag{font-weight:700;color:var(--acct)}
+.dsheet .ddone{margin-left:auto;font-weight:700;color:var(--acct)}
+.dsheet h3{margin:6px 0 8px;font-size:19px;line-height:1.35}
+.dsheet p{margin:6px 0;font-size:14px;line-height:1.55}
 #goalbar{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sub);font-size:13px;line-height:1.3;cursor:pointer}
 #goalbar .gt{flex:1;min-width:0;font-weight:700}
 #goalbar .gp{flex:none;color:var(--acct);font-weight:700}
@@ -234,6 +230,7 @@ button:disabled{opacity:.35;cursor:default}
 <body>
 
 <button id="btn-gear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+<button id="btn-cal" aria-label="今日のチャレンジ"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none"/></svg><i class="dot hidden" id="cal-dot"></i></button>
 
 <!-- ============ メインメニュー ============ -->
 <section id="screen-setup" class="screen">
@@ -260,12 +257,6 @@ button:disabled{opacity:.35;cursor:default}
   </div>
   <h1>ベルトランゲーム</h1>
   <p class="lead">前の数より大きく、前の数の2倍より小さい素数を、順に言っていくゲーム</p>
-
-  <div id="daily" class="daily">
-    <div class="dtop"><span class="dtag">今日のチャレンジ</span><span id="daily-date"></span><span id="daily-done" class="ddone hidden">達成 ✓</span></div>
-    <div class="dmain"><div id="daily-title" class="dtitle"></div><button id="daily-go" class="dgo">挑戦</button></div>
-    <details class="ddesc"><summary>説明</summary><p id="daily-desc"></p><p id="daily-set" class="dset"></p></details>
-  </div>
 
   <h2>プレイヤー</h2>
   <div class="split" id="modes"><button data-mode="solo">1人で練習</button><button data-mode="cpu">CPU対戦</button><button data-mode="vs">誰かと対戦</button></div>
@@ -735,7 +726,7 @@ const EN = {
   'けた区切り':'Digit grouping', '大きな数を「,」で区切って読みやすくします':'Separate large numbers with "," to make them easier to read', 'なし':'Off', '3けた':'3 digits', '4けた':'4 digits',
   '言語':'Language', '言語を切り替えます（対戦中は変更できません）':'Switch the language (not available during a game)', '閉じる':'Close',
   /* ---- デイリーチャレンジ ---- */
-  '今日のチャレンジ':"Today\'s challenge", '挑戦':'Play', '達成 ✓':'Done ✓', '説明':'Details', '（最初の数：{s}）':' (starting number: {s})',
+  '今日のチャレンジ':"Today\'s challenge", '挑戦':'Play', '達成 ✓':'Done ✓', '（最初の数：{s}）':' (starting number: {s})',
   'ライフ{l}・ヒント{h}回・1手{t}秒':'Lives {l} · Hints {h} · {t} s per move',
   '達成！':'Challenge complete!', '残念！':'Not this time', '今回は届きませんでした。何度でも挑戦できます。':'You did not make it this time. You can try as many times as you like.',
   'デイリーチャレンジ':'Daily challenge', 'お題':'Challenge',
@@ -933,7 +924,7 @@ function renderSetup(){
   $('#best').innerHTML = `${tr('ベスト手数（1人で練習）：')}<b>${bm ? tr('{n} 手', { n: bm }) : '―'}</b><br>${tr('ベスト到達点：')}<b class="num">${br > 0n ? fmtCompact(br) : '―'}</b>`;
   $('#btn-share-best').disabled = !bm && br === 0n;
   CROWNS.forEach(c => $('#crown-' + c.id).classList.toggle('hidden', digitsOf(br) < c.digits));
-  renderDaily();
+  renderDaily(); $('#btn-cal').classList.remove('hidden');
 }
 document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.mode; saveS(); renderSetup(); }));
 $('#n-count').addEventListener('change', () => {
@@ -1269,11 +1260,18 @@ function chVars(c, v){ const o = { ...v }; if (o.lvId) o.lv = lvn(o.lvId); if (c
 const chTitle = c => tr(c.title[0], chVars(c, c.title[1])) + (c.start !== '2' ? tr('（最初の数：{s}）', { s: fmtGroup(c.start) }) : '');
 const chDesc = c => tr(c.desc[0], chVars(c, c.desc[1]));
 const chSettings = c => tr('ライフ{l}・ヒント{h}回・1手{t}秒', { l: c.lives, h: c.hints, t: c.time });
-function renderDaily(){
+function renderDaily(){                                 // ホームのカレンダーボタン：今日のチャレンジが未達成なら青い点を出す
   const c = todaysChallenge(), done = !!((loadDaily()[c.dateKey] || {})[c.tier] || {}).ok;
-  $('#daily-date').textContent = c.dateLabel; $('#daily-title').textContent = chTitle(c);
-  $('#daily-desc').textContent = chDesc(c); $('#daily-set').textContent = chSettings(c);
-  $('#daily-done').classList.toggle('hidden', !done);
+  $('#cal-dot').classList.toggle('hidden', done);
+}
+function openDaily(){                                   // 今日のチャレンジの画面
+  const c = todaysChallenge(), done = !!((loadDaily()[c.dateKey] || {})[c.tier] || {}).ok;
+  openSheet(`<div class="dsheet"><div class="dtop"><span class="dtag">${tr('今日のチャレンジ')}</span><span>${esc(c.dateLabel)}</span>${done ? `<span class="ddone">${tr('達成 ✓')}</span>` : ''}</div>
+    <h3>${esc(chTitle(c))}</h3><p>${esc(chDesc(c))}</p><p class="muted">${esc(chSettings(c))}</p></div>
+    <div class="btns"><button id="sh-close">${tr('閉じる')}</button><button class="pri" id="dl-go">${tr('挑戦')}</button></div>`, box => {
+    box.querySelector('#sh-close').addEventListener('click', closeSheet);
+    box.querySelector('#dl-go').addEventListener('click', () => { closeSheet(); chStart(c); });
+  });
 }
 function chStart(c){                                    // お題の設定を重ねて始める（普段の設定は S_SAVED に取っておき、終わったら戻す）
   if (CH) chExit();
@@ -1319,7 +1317,7 @@ function finishChallenge(ok){
   $('#r-menu').onclick = backToSetup; $('#r-again').onclick = startGame;
   if (ok){ $('#r-share').onclick = () => openShare(g.shareText, g.shareInfo); SE.win(); }
 }
-$('#daily-go').addEventListener('click', () => chStart(todaysChallenge()));
+$('#btn-cal').addEventListener('click', openDaily);
 $('#goalbar').addEventListener('click', openGoalInfo);
 
 /* ================= ゲーム ================= */
@@ -1349,7 +1347,7 @@ function startGame(){
 function showGame(){
   closeSheet();
   $('#screen-setup').classList.add('hidden'); $('#screen-game').classList.remove('hidden');
-  $('#overlay').classList.add('hidden'); $('#cover').classList.add('hidden');
+  $('#overlay').classList.add('hidden'); $('#cover').classList.add('hidden'); $('#btn-cal').classList.add('hidden');
   $('#clockbox').classList.toggle('hidden', S.time === 0);
   window.scrollTo(0, 0);
   pushGameState(); acquireWake();
