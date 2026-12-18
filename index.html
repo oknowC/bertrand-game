@@ -617,38 +617,38 @@ const DAILY_POOL_1 = [      // ノーマル（50）：CPU（ふつう）くら�
   RC(1000, 10), RC(10000, 100),
   Q('count', 25, 2), Q('count', 15, 100, M('h0')), C('count', 10, 500),
   Q('say', 997, 2), Q('say', 1009, 100), Q('say', 211, 2),
-  P('zero', 3, 100), P('end1', 5, 50), PS('mod4', 5, 100), D(2, 2, 100), D(4, 1, 50), D(6, 1, 50), P('pal3', 1, 100), P('emirp', 3, 2), P('emirp', 1, 100, M('h0')),
-  P('mers127', 1, 60), P('safe', 3, 20), P('sg', 3, 20), P('digp', 3, 100), P('n2p1', 1, 60), P('z1', 1, 100), PS('end7', 5, 100),
+  P('zero', 3, 100), P('end1', 5, 50), PS('mod4', 5, 100), D(2, 2, 100), D(4, 2, 50), D(6, 2, 50), P('pal3', 3, 100), P('emirp', 3, 2), P('emirp', 3, 300, M('h0')),
+  P('mers', 3, 2), P('safe', 3, 20), P('sg', 3, 20), P('digp', 3, 100), P('n2p1', 3, 60), P('z1', 3, 500), PS('end7', 5, 100),
 ];
 const DAILY_POOL_2 = [      // ハード（50）：CPU（つよい）くらい。数は1000〜100万、ヒントは原則なし
   W(['hard']), W(['xhard'], H5), W(['normal', 'normal', 'normal']), W(['hard', 'hard'], H5), W(['normal'], M('l1', 'h0')), W(['hard'], M('t15')), W(['easy', 'easy', 'easy', 'easy', 'easy'], M('h0')),
   Q('smallest', 8, 10000), Q('streakS', 6, 100000, M('h0')), Q('streakS', 4, 1000000, M('h0', 't15')), Q('smallest', 12, 1000, M('h0')),
   Q('largest', 6, 1000), Q('streakL', 5, 1000), Q('streakL', 4, 10000, M('h0')), Q('largest', 8, 2, M('h0', 't15')),
-  C('smallest', 6, 10000), C('largest', 4, 1000), C('streakS', 5, 5000), C('streakL', 3, 10000),
+  C('smallest', 6, 10000), C('largest', 4, 1000), C('streakS', 5, 5000), C('streakL', 4, 10000),
   Q('reach', 100000, 100, M('h0')), Q('reach', 1000000, 1000, { hints: 3, lives: 5 }), Q('reach', 10000, 2, M('h0')),
   Q('reach', 1000, 2, { maxMoves: 12 }), Q('reach', 10000, 2, { maxMoves: 16 }), Q('reach', 100000, 1000, { maxMoves: 8 }),
   RC(100000, 1000), RC(1000000, 10000), Q('reach', 1000000, 1000, M('h0', 'l1')),
   Q('count', 30, 2, M('h0')), Q('count', 20, 1000, M('h0', 't15')), C('count', 15, 5000),
   Q('say', 7919, 100), Q('say', 9973, 100), Q('say', 65537, 1000),
-  P('zero', 5, 1000, M('h0')), PS('end1', 4, 1000), PS('mod4', 8, 1000), D(2, 3, 1000), D(4, 1, 10000), D(6, 1, 10000), P('pal5', 1, 10000), P('emirp', 5, 100), PS('emirp', 3, 100),
-  P('mers8191', 1, 1000), P('safe', 5, 100), PS('sg', 4, 100), P('digp', 5, 1000), P('n2p1', 2, 1000), P('z1', 3, 1000), P('pal3', 3, 100),
+  P('zero', 5, 1000, M('h0')), PS('end1', 4, 1000), PS('mod4', 8, 1000), D(2, 3, 1000), D(4, 2, 10000), D(6, 2, 10000), P('pal5', 4, 10000), P('emirp', 5, 100), PS('emirp', 4, 100),
+  P('mers', 4, 2), P('safe', 5, 100), PS('sg', 4, 100), P('digp', 5, 1000), P('n2p1', 4, 1000), P('z1', 4, 1000), P('pal3', 4, 100),
 ];
 const R2 = { m: 2 }, RV = { rev: true }, RR = (lo, hi) => ({ lo, hi });                          // 特殊ルール：2p／エマープ反転／範囲の倍率
 const RA = RR([1, 1], [3, 2]), RB = RR([11, 10], [19, 10]), RC_ = RR([6, 5], [9, 5]), RD = RR([1, 1], [6, 5]);   // 倍率：1〜1.5（最初の数8以上）／1.1〜1.9／1.2〜1.8（7以上）／1〜1.2（25以上）
-const DAILY_POOL_3 = [      // ベリーハード（50）：CPU（つよすぎ）をめざす。縛りは2つ、または特殊ルール。数は100万〜10億
+const DAILY_POOL_3 = [      // ベリーハード（50）：CPU（つよすぎ）をめざす。縛りは2つ、または特殊ルール。数は100万〜1000億
   W(['xhard']), W(['xhard'], M('h0')), W(['hard', 'hard'], M('h0')), W(['xhard', 'xhard'], H5), W(['hard'], M('l1', 'h0')), W(['xhard'], M('g0', 'h0')),
   W(['hard'], { rule: R2, start: '20' }), W(['hard'], { rule: RV }),
-  Q('smallest', 8, 1000000, M('h0', 'l1')), Q('streakS', 5, 1000000, M('h0')), Q('streakS', 4, 10000000, M('h0', 't15')),
-  Q('largest', 8, 100000, M('h0', 'l1')), Q('streakL', 6, 100000, M('h0')), Q('streakL', 5, 10000000, M('h0', 'g0')),
-  C('smallest', 8, 1000000, M('h0')), C('largest', 6, 100000, M('h0')), C('streakS', 5, 100000, M('h0', 't15')), C('streakL', 4, 1000000, M('h0', 'l1')),
-  Q('reach', 100000000, 1000, M('h0')), Q('reach', 100000, 2, { maxMoves: 20 }), Q('reach', 10000000, 1000, { maxMoves: 16 }), Q('reach', 1000000, 2, { ...M('h0'), maxMoves: 23 }),
-  RC(10000000, 100000), RC(5000000, 50000), RC(1000000, 5000, M('h0')), Q('reach', 1000000000, 100000, M('h0', 't15')),
-  Q('count', 40, 2, M('h0')), C('count', 20, 10000, M('h0')), Q('say', 999983, 1000), Q('say', 1000003, 10000, M('h0')), Q('say', 2147483647, 1000000, M('h0')),
-  P('mers131071', 1, 1000, M('h0')), PS('emirp', 4, 1000, M('h0')), P('emirp', 8, 100, M('h0', 't15')), P('pal7', 1, 1000000, M('h0')),
-  PS('safe', 5, 10000, M('h0')), PS('sg', 5, 1000, M('h0')), D(4, 2, 100000, M('h0')), P('z1', 5, 10000, M('h0')),
-  Q('reach', 2000, 4, { rule: R2 }), Q('smallest', 6, 100, { rule: R2, ...M('h0') }), Q('streakL', 5, 1000, { rule: R2, ...M('h0') }), Q('say', 1994, 4, { rule: R2 }),
-  Q('reach', 1000, 30, { rule: RD, ...M('h0') }), Q('largest', 6, 100, { rule: RA }), Q('smallest', 6, 1000, { rule: RB, ...M('h0') }), Q('count', 15, 50, { rule: RC_ }),
-  P('emirp', 3, 2, { rule: RV }), P('emirp', 6, 2, { rule: RV, ...M('h0') }), Q('count', 10, 10, { rule: RV }),
+  Q('smallest', 8, 100000000, M('h0', 'l1')), Q('streakS', 5, 100000000, M('h0')), Q('streakS', 4, 1000000000, M('h0', 't15')),
+  Q('largest', 8, 10000000, M('h0', 'l1')), Q('streakL', 6, 10000000, M('h0')), Q('streakL', 5, 1000000000, M('h0', 'g0')),
+  C('smallest', 8, 100000000, M('h0')), C('largest', 6, 10000000, M('h0')), C('streakS', 5, 10000000, M('h0', 't15')), C('streakL', 4, 100000000, M('h0', 'l1')),
+  Q('reach', 10000000000, 1000, M('h0')), Q('reach', 100000, 2, { maxMoves: 20 }), Q('reach', 1000000000, 1000, { maxMoves: 22 }), Q('reach', 1000000, 2, { ...M('h0'), maxMoves: 23 }),
+  RC(10000000, 100000), RC(5000000, 50000), RC(1000000, 5000, M('h0')), Q('reach', 100000000000, 1000000, M('h0', 't15')),
+  Q('count', 40, 2, M('h0')), C('count', 20, 1000000, M('h0')), Q('say', 99999989, 10000), Q('say', 1000000007, 100000, M('h0')), Q('say', 2147483647, 1000000, M('h0')),
+  P('mers', 4, 1000, M('h0')), PS('emirp', 4, 1000000, M('h0')), P('emirp', 8, 100, M('h0', 't15')), P('pal7', 4, 1000000, M('h0')),
+  PS('safe', 5, 1000000, M('h0')), PS('sg', 5, 1000000, M('h0')), D(4, 2, 10000000, M('h0')), P('z1', 5, 1000000, M('h0')),
+  Q('reach', 2000000, 4, { rule: R2 }), Q('smallest', 6, 100, { rule: R2, ...M('h0') }), Q('streakL', 5, 1000, { rule: R2, ...M('h0') }), Q('say', 1994, 4, { rule: R2 }),
+  Q('reach', 1000, 30, { rule: RD, ...M('h0') }), Q('largest', 6, 1000000, { rule: RA }), Q('smallest', 6, 10000000, { rule: RB, ...M('h0') }), Q('count', 15, 50, { rule: RC_ }),
+  P('emirp', 4, 2, { rule: RV }), P('emirp', 6, 2, { rule: RV, ...M('h0') }), Q('count', 10, 10, { rule: RV }),
 ];
 const DAILY_POOLS = [DAILY_POOL_0, DAILY_POOL_1, DAILY_POOL_2, DAILY_POOL_3].map((pool, t) => pool.map((d, i) => ({ ...d, tier: t, id: 'enhv'[t] + String(i + 1).padStart(2, '0') })));
 
