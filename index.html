@@ -469,18 +469,32 @@ function cpuLikes(n, lv){                    // CPUがその数を「素数っ�
   if (n <= c.known && !isPrime(n)) return false;
   return true;
 }
-function cpuPick(prev, lv){                  // 窓 (prev, 2prev) から「素数っぽい」数を一様に選ぶ
-  const lo = prev + 1n, hi = prev * 2n - 1n;
-  if (lv === 'max') return randomPrimeIn(lo, hi);
-  if (SURE_PRIME[lv] && Math.random() < SURE_PRIME[lv]) return randomPrimeIn(lo, hi);   // つよい：3回に1回／つよすぎ：20回に19回は必ず素数を言う
-  const span = hi - lo + 1n;
-  if (span <= 30000n){
-    const c = []; for (let x = lo; x <= hi; x++) if (cpuLikes(x, lv)) c.push(x);
-    if (c.length) return c[Math.floor(Math.random() * c.length)];
-  } else {
-    for (let k = 0; k < 20000; k++){ const x = lo + randBig(span); if (cpuLikes(x, lv)) return x; }
-  }
-  return randomPrimeIn(lo, hi);              // 保険（素数は必ず候補に含まれるのでほぼ通らない）
+/* ---------- 範囲のルール（デイリーの特殊ルール用）：m＝言う数は「素数のm倍」／lo・hi＝前の数の何倍より大きく・小さいか（分数）／rev＝エマープを言ったら、次の前の数は逆から読んだ数。
+   ふだんは {m:1, lo:[1,1], hi:[2,1]}（前の数より大きく、2倍より小さい素数） ---------- */
+const RULE_NORMAL = { m: 1, lo: [1, 1], hi: [2, 1], rev: false };
+const ruleLo = (R, prev) => prev * BigInt(R.lo[0]) / BigInt(R.lo[1]) + 1n;                          // 言える一番小さい数
+const ruleHi = (R, prev) => { const a = prev * BigInt(R.hi[0]), b = BigInt(R.hi[1]); return (a + b - 1n) / b - 1n; };   // 言える一番大きい数
+const ruleOk = (R, n) => { const m = BigInt(R.m); return n % m === 0n && isPrime(n / m); };        // 形が正しい（素数、または素数のm倍）
+function ruleRandom(R, prev){                                                                       // 言える数（形が正しい数）をランダムに1つ。なければ null
+  const m = BigInt(R.m), a = (ruleLo(R, prev) + m - 1n) / m, b = ruleHi(R, prev) / m;
+  const p = a <= b ? randomPrimeIn(a, b) : null; return p === null ? null : p * m;
+}
+function cpuPick(prev, lv, R = RULE_NORMAL){ // 窓から「素数っぽい」数を一様に選ぶ（ふだんの窓は (prev, 2prev)。特殊ルールのときは、素数のm倍の形で、ルールの範囲から選ぶ）
+  const m = BigInt(R.m), lo = (ruleLo(R, prev) + m - 1n) / m, hi = ruleHi(R, prev) / m;            // 素数そのものを選ぶ範囲
+  if (lo > hi) return null;
+  const pick = () => {
+    if (lv === 'max') return randomPrimeIn(lo, hi);
+    if (SURE_PRIME[lv] && Math.random() < SURE_PRIME[lv]) return randomPrimeIn(lo, hi);   // つよい：3回に1回／つよすぎ：20回に19回は必ず素数を言う
+    const span = hi - lo + 1n;
+    if (span <= 30000n){
+      const c = []; for (let x = lo; x <= hi; x++) if (cpuLikes(x, lv)) c.push(x);
+      if (c.length) return c[Math.floor(Math.random() * c.length)];
+    } else {
+      for (let k = 0; k < 20000; k++){ const x = lo + randBig(span); if (cpuLikes(x, lv)) return x; }
+    }
+    return randomPrimeIn(lo, hi);            // 保険（素数は必ず候補に含まれるのでほぼ通らない）
+  };
+  const x = pick(); return x === null ? null : x * m;
 }
 
 /* ---------- 数の表示・入力 ---------- */
@@ -516,11 +530,20 @@ function parseBigInput(t){                   // "12345" / "1,234" / "1.234567890
 /* ---- デイリーチャレンジ：お題の定義・日付からの選び方・達成の判定（画面や保存に依存しない部分）。tests/test-daily.js が取り出して検査する ---- */
 const DAILY_BASE = { lives:3, hints:1, time:30, pass:true, smallRule:'skip', bigRule:'skip', guide:true, warnSmall:false, warnBig:false };   // 始めたてのときの設定（初期設定と同じ）
 const DAILY_TIER_NAMES = ['イージー', 'ノーマル', 'ハード', 'ベリーハード'];      // 段階（めざすCPUの強さ：よわいより少し強い／ふつう／つよい／つよすぎ）
-const nextPrimeAbove = n => { let x = n + 1n; while (!isPrime(x)) x++; return x; };               // 言える範囲で一番小さい素数
-const largestPrimeBelowDouble = n => { let x = 2n * n - 1n; while (x > n && !isPrime(x)) x--; return x; };   // 言える範囲で一番大きい素数
-function minMovesToExceed(start, target){                  // start から target を超えるまでの最短手数（毎回、一番大きい素数を言う）
+function ruleSmallest(R, prev){                          // 言える中で一番小さい数（素数、または素数のm倍）。なければ null
+  const m = BigInt(R.m), hi = ruleHi(R, prev) / m; let x = (ruleLo(R, prev) + m - 1n) / m;
+  for (; x <= hi; x++) if (isPrime(x)) return x * m; return null;
+}
+function ruleLargest(R, prev){                           // 言える中で一番大きい数
+  const m = BigInt(R.m), lo = (ruleLo(R, prev) + m - 1n) / m; let x = ruleHi(R, prev) / m;
+  for (; x >= lo; x--) if (isPrime(x)) return x * m; return null;
+}
+const nextPrimeAbove = n => ruleSmallest(RULE_NORMAL, n);               // ふだんの範囲で一番小さい素数
+const largestPrimeBelowDouble = n => ruleLargest(RULE_NORMAL, n);       // ふだんの範囲で一番大きい素数
+const ruleNextPrev = (R, n) => R.rev && GOAL_PRED.emirp(n) ? revDigits(n) : n;   // 言ったあとの「前の数」（エマープ反転ルールでは、逆から読んだ数）
+function minMovesToExceed(start, target, R = RULE_NORMAL){  // start から target を超えるまでの最短手数（毎回、一番大きい数を言う）
   let p = BigInt(start), k = 0; const t = BigInt(target);
-  while (p <= t && k < 500){ p = largestPrimeBelowDouble(p); k++; }
+  while (p <= t && k < 500){ p = ruleLargest(R, p); k++; }
   return k;
 }
 const revDigits = n => BigInt([...n.toString()].reverse().join(''));
@@ -534,10 +557,12 @@ const GOAL_PRED = {                                         // 「〜な素数�
   pal:     n => { const s = n.toString(); return s.length >= 2 && isPalStr(s); },
   pal3:    n => { const s = n.toString(); return s.length >= 3 && isPalStr(s); },
   pal5:    n => { const s = n.toString(); return s.length >= 5 && isPalStr(s); },
+  pal7:    n => { const s = n.toString(); return s.length >= 7 && isPalStr(s); },
   emirp:   n => { const r = revDigits(n); return r !== n && isPrime(r); },
   mers:    n => n >= 31n && isMers(n),
   mers127: n => n >= 127n && isMers(n),
   mers8191:n => n >= 8191n && isMers(n),
+  mers131071: n => n >= 131071n && isMers(n),
   safe:    n => n % 2n === 1n && isPrime((n - 1n) / 2n),
   sg:      n => isPrime(2n * n + 1n),
   digp:    n => n >= 10n && /^[2357]+$/.test(n.toString()),
@@ -551,6 +576,8 @@ const PRED_INFO = {                                         // 条件ごとの�
   mod4:    ['4n+1型の素数', '4で割ると1余る素数（例：5、13、17）', null],
   pal:     ['回文素数', '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）', null],
   pal3:    ['3桁以上の回文素数', '前から読んでも後ろから読んでも同じになる、3桁以上の素数（例：101、131、151）', null],
+  pal7:    ['7桁以上の回文素数', '前から読んでも後ろから読んでも同じになる、7桁以上の素数（例：1003001、1008001）', null],
+  mers131071: ['131071以上のメルセンヌ素数', '2のべき乗より1小さい素数（例：131071、524287、2147483647）', null],
   pal5:    ['5桁以上の回文素数', '前から読んでも後ろから読んでも同じになる、5桁以上の素数（例：10301、10501）', null],
   emirp:   ['エマープ', '逆から読むと別の素数になる素数（例：13は31、17は71）', '前後が同じ数（回文）は含みません。'],
   mers:    ['メルセンヌ素数', '2のべき乗より1小さい素数（例：31、127、8191）', '31以上です。'],
@@ -606,23 +633,45 @@ const DAILY_POOL_2 = [      // ハード（50）：CPU（つよい）くらい�
   P('zero', 5, 1000, M('h0')), PS('end1', 4, 1000), PS('mod4', 8, 1000), D(2, 3, 1000), D(4, 1, 10000), D(6, 1, 10000), P('pal5', 1, 10000), P('emirp', 5, 100), PS('emirp', 3, 100),
   P('mers8191', 1, 1000), P('safe', 5, 100), PS('sg', 4, 100), P('digp', 5, 1000), P('n2p1', 2, 1000), P('z1', 3, 1000), P('pal3', 3, 100),
 ];
-const DAILY_POOL_3 = [];    // ベリーハード：準備中（めざすのはCPU（つよすぎ）。縛りと特殊ルールを使う予定）
+const R2 = { m: 2 }, RV = { rev: true }, RR = (lo, hi) => ({ lo, hi });                          // 特殊ルール：2p／エマープ反転／範囲の倍率
+const RA = RR([1, 1], [3, 2]), RB = RR([11, 10], [19, 10]), RC_ = RR([6, 5], [9, 5]), RD = RR([1, 1], [6, 5]);   // 倍率：1〜1.5（最初の数8以上）／1.1〜1.9／1.2〜1.8（7以上）／1〜1.2（25以上）
+const DAILY_POOL_3 = [      // ベリーハード（50）：CPU（つよすぎ）をめざす。縛りは2つ、または特殊ルール。数は100万〜10億
+  W(['xhard']), W(['xhard'], M('h0')), W(['hard', 'hard'], M('h0')), W(['xhard', 'xhard'], H5), W(['hard'], M('l1', 'h0')), W(['xhard'], M('g0', 'h0')),
+  W(['hard'], { rule: R2, start: '20' }), W(['hard'], { rule: RV }),
+  Q('smallest', 8, 1000000, M('h0', 'l1')), Q('streakS', 5, 1000000, M('h0')), Q('streakS', 4, 10000000, M('h0', 't15')),
+  Q('largest', 8, 100000, M('h0', 'l1')), Q('streakL', 6, 100000, M('h0')), Q('streakL', 5, 10000000, M('h0', 'g0')),
+  C('smallest', 8, 1000000, M('h0')), C('largest', 6, 100000, M('h0')), C('streakS', 5, 100000, M('h0', 't15')), C('streakL', 4, 1000000, M('h0', 'l1')),
+  Q('reach', 100000000, 1000, M('h0')), Q('reach', 100000, 2, { maxMoves: 20 }), Q('reach', 10000000, 1000, { maxMoves: 16 }), Q('reach', 1000000, 2, { ...M('h0'), maxMoves: 23 }),
+  RC(10000000, 100000), RC(5000000, 50000), RC(1000000, 5000, M('h0')), Q('reach', 1000000000, 100000, M('h0', 't15')),
+  Q('count', 40, 2, M('h0')), C('count', 20, 10000, M('h0')), Q('say', 999983, 1000), Q('say', 1000003, 10000, M('h0')), Q('say', 2147483647, 1000000, M('h0')),
+  P('mers131071', 1, 1000, M('h0')), PS('emirp', 4, 1000, M('h0')), P('emirp', 8, 100, M('h0', 't15')), P('pal7', 1, 1000000, M('h0')),
+  PS('safe', 5, 10000, M('h0')), PS('sg', 5, 1000, M('h0')), D(4, 2, 100000, M('h0')), P('z1', 5, 10000, M('h0')),
+  Q('reach', 2000, 4, { rule: R2 }), Q('smallest', 6, 100, { rule: R2, ...M('h0') }), Q('streakL', 5, 1000, { rule: R2, ...M('h0') }), Q('say', 1994, 4, { rule: R2 }),
+  Q('reach', 1000, 30, { rule: RD, ...M('h0') }), Q('largest', 6, 100, { rule: RA }), Q('smallest', 6, 1000, { rule: RB, ...M('h0') }), Q('count', 15, 50, { rule: RC_ }),
+  P('emirp', 3, 2, { rule: RV }), P('emirp', 6, 2, { rule: RV, ...M('h0') }), Q('count', 10, 10, { rule: RV }),
+];
 const DAILY_POOLS = [DAILY_POOL_0, DAILY_POOL_1, DAILY_POOL_2, DAILY_POOL_3].map((pool, t) => pool.map((d, i) => ({ ...d, tier: t, id: 'enhv'[t] + String(i + 1).padStart(2, '0') })));
 
 const SMALL_DEF = '「言える中で最小の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番小さいものです。例：前の数が7なら11。';
 const LARGE_DEF = '「言える中で最大の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番大きいものです。例：前の数が7なら13。';
+const SMALL_DEF_R = '「言える中で最小の素数」は、言える範囲の素数のうち、一番小さいものです。', LARGE_DEF_R = '「言える中で最大の素数」は、言える範囲の素数のうち、一番大きいものです。';             // 範囲が変わるルール用
+const SMALL_DEF_D = '「言える中で最小の数」は、言える範囲で正解になる数（2p の形）のうち、一番小さいものです。', LARGE_DEF_D = '「言える中で最大の数」は、言える範囲で正解になる数（2p の形）のうち、一番大きいものです。';   // 2pルール用
 function dailyTexts(d){                                 // 題名と説明（日本語の文言＋差し込む値。表示するときに tr() に通す）。説明は文の並び
   const n = d.n, WIN = ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}];
   const TOTAL = ['合計{n}回言えば達成です。', { n }], STREAK = ['自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }];
   switch (d.goal){
     case 'win':      return d.cpu.length > 1 ? [['{c}人のCPU（{lv}）と同時に戦って勝とう！', { c: d.cpu.length, lvId: d.cpu[0] }], [WIN]]
                                               : [['CPU（{lv}）と戦って勝とう！', { lvId: d.cpu[0] }], [WIN]];
-    case 'smallest': return [['言える中で最小の素数を{n}回言おう！', { n }], [[SMALL_DEF, {}], TOTAL]];
-    case 'largest':  return [['言える中で最大の素数を{n}回言おう！', { n }], [[LARGE_DEF, {}], TOTAL]];
-    case 'streakS':  return [['言える中で最小の素数を{n}回連続で言おう！', { n }], [[SMALL_DEF, {}], STREAK]];
-    case 'streakL':  return [['言える中で最大の素数を{n}回連続で言おう！', { n }], [[LARGE_DEF, {}], STREAK]];
+    case 'smallest': case 'largest': case 'streakS': case 'streakL': {
+      const small = d.goal === 'smallest' || d.goal === 'streakS', streak = d.goal.startsWith('streak');
+      const R = { ...RULE_NORMAL, ...(d.rule || {}) }, dbl = R.m > 1, ratio = R.lo[0] !== R.lo[1] || R.hi[0] !== 2 * R.hi[1];
+      const def = dbl ? (small ? SMALL_DEF_D : LARGE_DEF_D) : ratio ? (small ? SMALL_DEF_R : LARGE_DEF_R) : (small ? SMALL_DEF : LARGE_DEF);
+      const titles = { smallest: ['言える中で最小の素数を{n}回言おう！', '言える中で最小の数を{n}回言おう！'], largest: ['言える中で最大の素数を{n}回言おう！', '言える中で最大の数を{n}回言おう！'],
+        streakS: ['言える中で最小の素数を{n}回連続で言おう！', '言える中で最小の数を{n}回連続で言おう！'], streakL: ['言える中で最大の素数を{n}回連続で言おう！', '言える中で最大の数を{n}回連続で言おう！'] };
+      return [[titles[d.goal][dbl ? 1 : 0], { n }], [[def, {}], streak ? STREAK : TOTAL]];
+    }
     case 'reach':    return d.maxMoves
-      ? [['{m}手以内に{n}を超えよう！', { m: d.maxMoves, n }], [['{n}より大きい数を言えば、その瞬間に達成です。', { n }], ['自分が言えた素数が{m}個になるまでに達成できないと、失敗です。（最短は{k}手）', { m: d.maxMoves, k: minMovesToExceed(d.start, n) }]]]
+      ? [['{m}手以内に{n}を超えよう！', { m: d.maxMoves, n }], [['{n}より大きい数を言えば、その瞬間に達成です。', { n }], ['自分が言えた素数が{m}個になるまでに達成できないと、失敗です。（最短は{k}手）', { m: d.maxMoves, k: minMovesToExceed(d.start, n, { ...RULE_NORMAL, ...(d.rule || {}) }) }]]]
       : [['{n}を超えよう！', { n }], [['{n}より大きい数を言えば、その瞬間に達成です。', { n }]]];
     case 'race':     return [['先に{n}を超えた方が勝ち！', { n }], [['CPUと交互に言い、先に{n}より大きい数を言った方が勝ちです。CPUが先に言うと失敗です。', { n }]]];
     case 'count':    return [['1ゲームで素数を{n}個言おう！', { n }], [['正しい素数を合計{n}個言えば達成です。', { n }]]];
@@ -641,15 +690,28 @@ function dailyTexts(d){                                 // 題名と説明（日
   }
   return [['', {}], []];
 }
+const ratioStr = a => String(a[0] / a[1]);
+function ruleTexts(R){                                  // 特殊ルールの題名の印と説明（ふだんのルールなら空）
+  const tag = [], desc = [];
+  if (R.m > 1){ tag.push(['【2pルール】', {}]); desc.push(['素数 p の代わりに「2p」を言います。2p が言える範囲に入り、p が素数のときだけ正解です。（例：前の数が14なら、22と26が言えます）', {}]); }
+  if (R.lo[0] / R.lo[1] !== 1 || R.hi[0] / R.hi[1] !== 2){
+    const v = { a: ratioStr(R.lo), b: ratioStr(R.hi), x: String(ruleLo(R, 100n)), y: String(ruleHi(R, 100n)) };
+    tag.push(['【範囲 {a}〜{b}倍】', v]);
+    desc.push(R.lo[0] === R.lo[1] ? ['言える範囲は、前の数より大きく、前の数の{b}倍より小さい数です。（例：前の数が100なら、{x}〜{y}）', v]
+                                  : ['言える範囲は、前の数の{a}倍より大きく、{b}倍より小さい数です。（例：前の数が100なら、{x}〜{y}）', v]);
+  }
+  if (R.rev){ tag.push(['【エマープ反転】', {}]); desc.push(['エマープ（逆から読むと別の素数になる素数）を言うと、次の前の数は、その数を逆から読んだ数になります。（例：13を言うと、次は31から）', {}]); }
+  return { tag: tag[0] || null, desc };
+}
 function dailyResolve(d){                               // お題の定義 → 遊ぶための設定と文言
-  const [title, parts] = dailyTexts(d), mods = d.mods || [], has = m => mods.includes(m), desc = parts.slice();
+  const [title, parts0] = dailyTexts(d), mods = d.mods || [], has = m => mods.includes(m), R = { ...RULE_NORMAL, ...(d.rule || {}) }, rt = ruleTexts(R), parts = [...rt.desc, ...parts0], desc = parts.slice();
   if (has('g0')) desc.push(['範囲外の数はミスになり、範囲のガイドと警告も出ません。', {}]);
   if (has('p0')) desc.push(['パスは使えません。', {}]);
   return { id: d.id, tier: d.tier, goal: d.goal, n: d.n || 1, pred: d.pred || null, streak: !!d.streak, d: d.d || 0, maxMoves: d.maxMoves || 0, mods,
     mode: d.mode, cpuLv: d.cpu || [], start: d.start || '2',
     lives: has('l1') ? 1 : (d.lives || DAILY_BASE.lives), hints: has('h0') ? 0 : (d.hints != null ? d.hints : DAILY_BASE.hints), time: has('t15') ? 15 : DAILY_BASE.time,
     rules: { pass: !has('p0'), guide: !has('g0'), warnSmall: false, warnBig: false, smallRule: has('g0') ? 'miss' : 'skip', bigRule: has('g0') ? 'miss' : 'skip' },
-    title, desc };
+    rule: R, ruleTag: rt.tag, title, desc };
 }
 function mix32(x){ x = Math.imul(x ^ (x >>> 16), 0x7feb352d); x = Math.imul(x ^ (x >>> 15), 0x846ca68b); return (x ^ (x >>> 16)) >>> 0; }
 function dailyOrder(epoch, L, tier){                    // L日ごとの周期の並び順（その周期のうち、全お題が1回ずつ出る）
@@ -669,11 +731,12 @@ const goalInit = () => ({ count: 0, streak: 0, lastOk: null });
 const STREAK_GOALS = new Set(['streakS', 'streakL']);
 const isStreak = c => STREAK_GOALS.has(c.goal) || (c.goal === 'pred' && c.streak);
 function goalOnOk(c, st, n, prev){                      // 人間が正しい素数 n を言ったとき（prev は言う前の前の数）。達成したら true
+  const R = c.rule || RULE_NORMAL;
   switch (c.goal){
-    case 'smallest': if (n === nextPrimeAbove(prev)) st.count++; return st.count >= c.n;
-    case 'largest':  if (n === largestPrimeBelowDouble(prev)) st.count++; return st.count >= c.n;
-    case 'streakS':  st.count = st.streak = n === nextPrimeAbove(prev) ? st.streak + 1 : 0; return st.streak >= c.n;
-    case 'streakL':  st.count = st.streak = n === largestPrimeBelowDouble(prev) ? st.streak + 1 : 0; return st.streak >= c.n;
+    case 'smallest': if (n === ruleSmallest(R, prev)) st.count++; return st.count >= c.n;
+    case 'largest':  if (n === ruleLargest(R, prev)) st.count++; return st.count >= c.n;
+    case 'streakS':  st.count = st.streak = n === ruleSmallest(R, prev) ? st.streak + 1 : 0; return st.streak >= c.n;
+    case 'streakL':  st.count = st.streak = n === ruleLargest(R, prev) ? st.streak + 1 : 0; return st.streak >= c.n;
     case 'reach': case 'race': return n > BigInt(c.n);
     case 'count':    st.count++; return st.count >= c.n;
     case 'say':      return n === BigInt(c.n);
@@ -831,6 +894,23 @@ const EN = {
   '「{p}」とは、{d}のことです。':'"{p}" means {d}.', '{p}を言えば達成です。':'Say {p} to complete the challenge.', '{p}を合計{n}個言えば達成です。':'Say {n} {p} in total to complete the challenge.',
   '{p}を自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'Say {n} {p} in a row on your own turns to complete the challenge. Saying a different number or making a mistake resets the count.',
   '範囲外の数はミスになり、範囲のガイドと警告も出ません。':'Numbers out of range count as mistakes, and there is no range guide or warning.', 'パスは使えません。':'Passing is not allowed.',
+  // 特殊ルール
+  '言える中で最小の数を{n}回言おう！':'Say the smallest number you are allowed to say, {n} times!', '言える中で最大の数を{n}回言おう！':'Say the largest number you are allowed to say, {n} times!',
+  '言える中で最小の数を{n}回連続で言おう！':'Say the smallest number you are allowed to say, {n} times in a row!', '言える中で最大の数を{n}回連続で言おう！':'Say the largest number you are allowed to say, {n} times in a row!',
+  '「言える中で最小の素数」は、言える範囲の素数のうち、一番小さいものです。':'"The smallest prime you are allowed to say" is the smallest prime in the allowed range.',
+  '「言える中で最大の素数」は、言える範囲の素数のうち、一番大きいものです。':'"The largest prime you are allowed to say" is the largest prime in the allowed range.',
+  '「言える中で最小の数」は、言える範囲で正解になる数（2p の形）のうち、一番小さいものです。':'"The smallest number you are allowed to say" is the smallest correct number (of the form 2p) in the allowed range.',
+  '「言える中で最大の数」は、言える範囲で正解になる数（2p の形）のうち、一番大きいものです。':'"The largest number you are allowed to say" is the largest correct number (of the form 2p) in the allowed range.',
+  '【2pルール】':'[2p rule] ', '【範囲 {a}〜{b}倍】':'[Range ×{a}–×{b}] ', '【エマープ反転】':'[Emirp reversal] ',
+  '素数 p の代わりに「2p」を言います。2p が言える範囲に入り、p が素数のときだけ正解です。（例：前の数が14なら、22と26が言えます）':'Say "2p" instead of a prime p. It counts only when 2p is in the allowed range and p is prime. (Example: if the previous number is 14, you can say 22 or 26.)',
+  '言える範囲は、前の数より大きく、前の数の{b}倍より小さい数です。（例：前の数が100なら、{x}〜{y}）':'The allowed range is more than the previous number and less than {b} times it. (Example: if the previous number is 100, {x}–{y}.)',
+  '言える範囲は、前の数の{a}倍より大きく、{b}倍より小さい数です。（例：前の数が100なら、{x}〜{y}）':'The allowed range is more than {a} times the previous number and less than {b} times it. (Example: if the previous number is 100, {x}–{y}.)',
+  'エマープ（逆から読むと別の素数になる素数）を言うと、次の前の数は、その数を逆から読んだ数になります。（例：13を言うと、次は31から）':'When someone says an emirp (a prime that becomes another prime when reversed), the next "previous number" is that number reversed. (Example: if 13 is said, the next number starts from 31.)',
+  '範囲より小さい':'Below the range', '範囲より大きい':'Above the range', '範囲より小さいです':'Below the range', '範囲より大きいです':'Above the range',
+  '2pの形ではない（偶数ではない）':'Not of the form 2p (not even)', '↺ 次は {r} から':'↺ next from {r}', '半分が素数ではない（{f}の倍数）':'Half of it is not prime (multiple of {f})',
+  '7桁以上の回文素数':'palindromic prime with 7+ digits', '131071以上のメルセンヌ素数':'Mersenne prime of 131071 or more',
+  '前から読んでも後ろから読んでも同じになる、7桁以上の素数（例：1003001、1008001）':'a prime with 7 or more digits that reads the same forwards and backwards (e.g. 1003001, 1008001)',
+  '2のべき乗より1小さい素数（例：131071、524287、2147483647）':'a prime that is one less than a power of 2 (e.g. 131071, 524287, 2147483647)',
   // 条件の呼び名・説明（英語の呼び名は a/an・複数形の前の形）
   '0を含む素数':'prime containing 0', '末尾が1の素数':'prime ending in 1', '末尾が7の素数':'prime ending in 7', '4n+1型の素数':'prime of the form 4n+1',
   '回文素数':'palindromic prime', '3桁以上の回文素数':'palindromic prime with 3+ digits', '5桁以上の回文素数':'palindromic prime with 5+ digits', 'エマープ':'emirp',
@@ -1247,7 +1327,7 @@ function makeCard(info){                                 // info: { reach, moves
   if (unit){ x.fillStyle = '#6e6e73'; x.font = `600 44px ${CARD_FONT}`; x.fillText(unit, 790 + mw + 12, 250); }
   x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); x.moveTo(750, 70); x.lineTo(750, 290); x.moveTo(70, 340); x.lineTo(W - 70, 340); x.stroke();
   // 下：モード・制限時間・ライフ
-  const cols = info.lower.length === 3 ? [70, 640, 930] : [70, 640, 930], widths = [540, 260, 200];
+  const four = info.lower.length === 4, cols = four ? [70, 360, 650, 940] : [70, 640, 930], widths = four ? [270, 270, 270, 190] : [540, 260, 200];
   info.lower.forEach(([cap, val], i) => {
     x.fillStyle = '#6e6e73'; x.font = `600 28px ${CARD_FONT}`; x.fillText(cap, cols[i], 400);
     x.fillStyle = '#1d1d1f'; fit(val, `700 $px ${CARD_FONT}`, 44, widths[i], 24); let vv = val; while (vv.length > 2 && x.measureText(vv).width > widths[i]) vv = vv.slice(0, -2) + '…'; x.fillText(vv, cols[i], 458);
@@ -1370,7 +1450,7 @@ function chVars(c, v){
   if (o.pk){ o.p = predName(o.pk, o.form); o.d = tr(PRED_INFO[o.pk][1]); }
   return o;
 }
-const chTitle = c => tr(c.title[0], chVars(c, c.title[1])) + (c.start !== '2' ? tr('（最初の数：{s}）', { s: fmtGroup(c.start) }) : '');
+const chTitle = c => (c.ruleTag ? tr(c.ruleTag[0], c.ruleTag[1]) : '') + tr(c.title[0], chVars(c, c.title[1])) + (c.start !== '2' ? tr('（最初の数：{s}）', { s: fmtGroup(c.start) }) : '');
 const chDescList = c => c.desc.map(([k, v]) => tr(k, chVars(c, v)));
 const chDescHTML = c => chDescList(c).map(t => `<p>${esc(t)}</p>`).join('');
 const chSettings = c => tr('ライフ{l}・ヒント{h}回・1手{t}秒', { l: c.lives, h: c.hints, t: c.time });
@@ -1398,7 +1478,7 @@ function shareAllClear(info, ready){                    // 今日のお題を全
   const rec = loadDaily()[info.dateKey] || {}, names = ready.map(tierName).join(tr('・'));
   openShare(tr('ベルトランゲームの今日のチャレンジ（{d}）を全て達成！（{t}）', { d: info.dateLabel, t: names }), {
     rcap: tr('デイリーチャレンジ'), mcap: tr('達成'), reach: info.dateLabel, moves: `${ready.length}/${ready.length}`, unit: '',
-    lower: ready.slice(0, 3).map(t => [tierName(t), tr('{n} 手', { n: (rec[t] || {}).moves || '―' })]) });
+    lower: ready.slice(0, 4).map(t => [tierName(t), tr('{n} 手', { n: (rec[t] || {}).moves || '―' })]) });
 }
 function chStart(c){                                    // お題の設定を重ねて始める（普段の設定は S_SAVED に取っておき、終わったら戻す）
   if (CH) chExit();
@@ -1467,7 +1547,7 @@ function startGame(){
   const h0 = players.find(p => !p.cpu);
   G = { players, start, prev: start, hist: [{n:start}], cur: 0, over: false, busy: false, typed: '', deadline: null,
         cfg: { mode: S.mode, time: S.time, lives: (h0 || players[0]).lives },
-        last: {kind:'start'}, out: [], notes: [], newReach: false, elimMsg: null, shareText: '', ch: CH ? { st: goalInit() } : null };
+        last: {kind:'start'}, out: [], notes: [], newReach: false, elimMsg: null, shareText: '', ch: CH ? { st: goalInit() } : null, rule: CH && CH.rule ? CH.rule : RULE_NORMAL };
   showGame();
   beginTurn(true);
 }
@@ -1545,7 +1625,7 @@ $('#cgo').addEventListener('click', () => {
 
 async function cpuTurn(){
   const g = G; g.busy = true; g.typed = ''; renderAll();
-  const pick = cpuPick(g.prev, curP().level);
+  const pick = cpuPick(g.prev, curP().level, g.rule) ?? g.prev;      // 言える数がないときは、わざと範囲外の数を言う（ミスになる）
   await sleep(700 + Math.random() * 900 + pick.toString().length * 40); if (G !== g || g.over) return;
   while (sheetAt !== null){ await sleep(300); if (G !== g || g.over) return; }
   g.typed = pick.toString(); renderInput();
@@ -1558,17 +1638,19 @@ function submit(timeout = false){
   const g = G;
   if (timeout) return fail('timeout', null);
   if (!g.typed) return;
-  const n = BigInt(g.typed);
-  if (n <= g.prev) return fail('small', n);
-  if (n >= g.prev * 2n) return fail('big', n);
-  if (!isPrime(n)) return fail('composite', n);
+  const n = BigInt(g.typed), R = g.rule;
+  if (n < ruleLo(R, g.prev)) return fail('small', n);
+  if (n > ruleHi(R, g.prev)) return fail('big', n);
+  if (n % BigInt(R.m) !== 0n) return fail('nodouble', n);
+  if (!isPrime(n / BigInt(R.m))) return fail('composite', n);
   success(n);
 }
 
 function success(n){
   const g = G, p = curP(), prev0 = g.prev;
-  p.moves++; g.hist.push({n}); g.prev = n;
-  const notes = [];
+  const R = g.rule, np = ruleNextPrev(R, n);
+  p.moves++; g.hist.push({n}); if (np !== n) g.hist.push({n: np, rev: true}); g.prev = np;
+  const notes = []; if (np !== n) notes.push(tr('↺ 次は {r} から', { r: fmtCompact(np) }));
   if (!p.cpu){                                         // 人間の記録だけを更新
     if (n > p.reach) p.reach = n;
     const before = CH ? 10n ** 400n : bestReach();   // チャレンジ中は、ベスト・王冠・CPUの解放を動かさない（前の記録を巨大にして、下の判定をすべて無効にする）
@@ -1590,14 +1672,16 @@ function success(n){
   g.cur = nextAlive(g.cur); beginTurn(false);
 }
 
-const JV = { ok:'素数', small:'小さすぎ（前の数以下）', big:'大きすぎ（2倍以上）', composite:'素数ではない', timeout:'時間切れ', pass:'パス' };
-const BAD = new Set(['small','big','composite','timeout']);
-const judgeText = l => l.kind === 'composite' && l.factor ? tr('素数ではない（{f}の倍数）', { f: l.factor }) : tr(JV[l.kind] || '');
+const JV = { ok:'素数', small:'小さすぎ（前の数以下）', big:'大きすぎ（2倍以上）', composite:'素数ではない', nodouble:'2pの形ではない（偶数ではない）', timeout:'時間切れ', pass:'パス' };
+const BAD = new Set(['small','big','composite','nodouble','timeout']);
+const special = () => G && G.rule && (G.rule.lo[0] !== G.rule.lo[1] || G.rule.hi[0] !== 2 * G.rule.hi[1]);   // 範囲が変わるルールか
+const judgeText = l => l.kind === 'composite' && l.factor ? tr(G && G.rule.m > 1 ? '半分が素数ではない（{f}の倍数）' : '素数ではない（{f}の倍数）', { f: l.factor })
+  : special() && (l.kind === 'small' || l.kind === 'big') ? tr(l.kind === 'small' ? '範囲より小さい' : '範囲より大きい') : tr(JV[l.kind] || '');
 
 function fail(reason, n){
   const g = G, p = curP();
   const skip = (reason === 'small' && S.smallRule === 'skip') || (reason === 'big' && S.bigRule === 'skip');
-  const base = {kind:reason, name:p.name, n, factor: reason === 'composite' && n !== null ? smallestFactor(n) : null};
+  const base = {kind:reason, name:p.name, n, factor: reason === 'composite' && n !== null ? smallestFactor(n / BigInt(g.rule.m)) : null};
   if (skip){
     g.typed = ''; g.last = {...base, note:tr('ノーカウント（もう一度）'), soft:true}; SE.soft(); renderAll();
     if (p.cpu) cpuTurn(); return;
@@ -1680,7 +1764,7 @@ const clr = () => { if (canInput()){ G.typed = ''; renderInput(); } };
 function hint(){
   if (!canInput()) return;
   const p = curP(); if (p.hints <= 0) return;
-  p.hints--; G.hintVal = randomPrimeIn(G.prev + 1n, G.prev * 2n - 1n);
+  p.hints--; G.hintVal = ruleRandom(G.rule, G.prev);
   G.last = {kind:'hint', name:p.name, n:G.hintVal, left:p.hints}; renderAll();
 }
 $('#pad').addEventListener('click', e => {
@@ -1762,7 +1846,7 @@ function renderTurn(){
 function renderPrev(){
   const s = fmtGroup(G.prev.toString()), el = $('#prev');
   el.innerHTML = fmtGroupHTML(G.prev.toString()); fitText(el, effLen(s), 44, 9);
-  $('#guide').innerHTML = S.guide ? tr('範囲：{a} 〜 {b}', { a: fmtGroupHTML(G.prev + 1n), b: fmtGroupHTML(G.prev * 2n - 1n) }) : '';
+  $('#guide').innerHTML = S.guide ? tr('範囲：{a} 〜 {b}', { a: fmtGroupHTML(ruleLo(G.rule, G.prev)), b: fmtGroupHTML(ruleHi(G.rule, G.prev)) }) : '';
 }
 function renderJudge(){
   const l = G.last, j = $('#judge'), cap = $('#jcap'), v = $('#jval'), nt = $('#jnote');
@@ -1784,8 +1868,8 @@ function renderInput(){
   }
   t.className = 'num'; t.innerHTML = fmtGroupHTML(G.typed); fitText(t, effLen(t.textContent), 34, 9);
   const n = BigInt(G.typed); let msg = '', soft = false;
-  if (S.warnSmall && n <= G.prev){ msg = tr('前の数以下です'); soft = S.smallRule === 'skip'; }
-  else if (S.warnBig && n >= G.prev * 2n){ msg = tr('2倍以上です'); soft = S.bigRule === 'skip'; }
+  if (S.warnSmall && n < ruleLo(G.rule, G.prev)){ msg = tr(special() ? '範囲より小さいです' : '前の数以下です'); soft = S.smallRule === 'skip'; }
+  else if (S.warnBig && n > ruleHi(G.rule, G.prev)){ msg = tr(special() ? '範囲より大きいです' : '2倍以上です'); soft = S.bigRule === 'skip'; }
   w.textContent = human ? msg : ''; w.classList.toggle('soft', soft);   // ノーカウントの設定なら青（ペナルティなし）
 }
 function renderButtons(){
@@ -1796,7 +1880,7 @@ function renderButtons(){
 }
 function renderHist(){
   const el = $('#hist');
-  el.innerHTML = G.hist.slice(-40).map(h => h.reset ? `<span>${tr('↺ 戻る')}</span>` : `<span class="num">${fmtGroupHTML(fmtCompact(h.n))}</span>`).join('');
+  el.innerHTML = G.hist.slice(-40).map(h => h.reset ? `<span>${tr('↺ 戻る')}</span>` : `<span class="num">${h.rev ? '↺ ' : ''}${fmtGroupHTML(fmtCompact(h.n))}</span>`).join('');
   el.scrollLeft = el.scrollWidth;
 }
 
