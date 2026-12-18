@@ -568,6 +568,7 @@ const GOAL_PRED = {                                         // 「〜な素数�
   digp:    n => n >= 10n && /^[2357]+$/.test(n.toString()),
   n2p1:    n => { if (n < 5n) return false; const r = isqrt(n - 1n); return r * r === n - 1n; },
   z1:      n => n.toString().includes('0') && n % 10n === 1n,
+  end2:    n => n % 10n === 2n, end4: n => n % 10n === 4n, end6: n => n % 10n === 6n, end8: n => n % 10n === 8n,   // 2pルールで、言う数（2p）の一の位
 };
 const PRED_INFO = {                                         // 条件ごとの［呼び名, 説明, 補足］
   zero:    ['0を含む素数', '数字の0を含む素数（例：101、307）', null],
@@ -587,6 +588,10 @@ const PRED_INFO = {                                         // 条件ごとの�
   sg:      ['ソフィー・ジェルマン素数', '2倍して1を足した数も素数になる素数（例：23は47も素数、29、41）', null],
   digp:    ['全桁が素数の素数', '2桁以上で、すべての桁が2・3・5・7のどれかである素数（例：23、37、223、227）', null],
   n2p1:    ['n²+1型の素数', 'ある整数の2乗に1を足した形の素数（例：5＝2²+1、17、37、101）', '5以上です。'],
+  end2:    ['末尾が2の数', '一の位が2の数（2pルールでは、一の位が1の素数の2倍。例：22、62、82）', null],
+  end4:    ['末尾が4の数', '一の位が4の数（2pルールでは、一の位が7の素数の2倍。例：14、34、74）', null],
+  end6:    ['末尾が6の数', '一の位が6の数（2pルールでは、一の位が3の素数の2倍。例：26、46、86）', null],
+  end8:    ['末尾が8の数', '一の位が8の数（2pルールでは、一の位が9の素数の2倍。例：38、58、118）', null],
   z1:      ['0を含み末尾が1の素数', '数字の0を含み、一の位が1の素数（例：101、401、601）', null],
 };
 /* ---- お題の一覧（段階ごと）。goal=達成の条件、n=個数や目標、start=最初の数、mode=solo（1人）／cpu（CPUと対戦）。
@@ -600,6 +605,8 @@ const D  = (d, n, start, o = {}) => Q('pair', n, start, { d, ...o });
 const RC = (n, start, o = {}) => C('race', n, start, o);
 const M  = (...mods) => ({ mods });
 const H5 = { hints: 5, lives: 5 };
+const R2 = { m: 2 }, R3 = { m: 3 }, RV = { rev: true }, RR = (lo, hi) => ({ lo, hi });         // 特殊ルール：2p・3p／エマープ反転／範囲の倍率
+const RA = RR([1, 1], [3, 2]), RB = RR([11, 10], [19, 10]), RC_ = RR([6, 5], [9, 5]), RD = RR([1, 1], [6, 5]);   // 倍率：1〜1.5（最初の数8以上）／1.1〜1.9／1.2〜1.8（7以上）／1〜1.2（25以上）
 const DAILY_POOL_0 = [      // イージー（20）：CPU（よわい）より少し強いくらい。数は〜1000（最大でも1万）
   W(['easy']), W(['normal'], H5),
   C('smallest', 5, 2), C('largest', 3, 2), C('streakS', 4, 2), C('streakL', 3, 2),
@@ -613,12 +620,13 @@ const DAILY_POOL_1 = [      // ノーマル（50）：CPU（ふつう）くら�
   Q('largest', 6, 50), Q('streakL', 5, 100), Q('streakL', 4, 500, M('h0')), Q('largest', 8, 2, M('h0')),
   C('smallest', 8, 200), C('largest', 5, 50), C('streakS', 6, 100), C('streakL', 4, 50),
   Q('reach', 10000, 50, { hints: 2, lives: 5 }), Q('reach', 100000, 1000, H5), Q('reach', 1000, 2, M('h0')), Q('reach', 1000, 2, M('l1')),
-  Q('reach', 1000, 2, { maxMoves: 13 }), Q('reach', 10000, 50, { maxMoves: 10 }), Q('reach', 100, 2, { maxMoves: 10 }),
+  Q('reach', 1000, 2, { slack: 2 }), Q('reach', 10000, 50, { slack: 2 }), Q('reach', 100, 2, { slack: 2 }),
   RC(1000, 10), RC(10000, 100),
   Q('count', 25, 2), Q('count', 15, 100, M('h0')), C('count', 10, 500),
   Q('say', 997, 2), Q('say', 1009, 100), Q('say', 211, 2),
   P('zero', 3, 100), P('end1', 5, 50), PS('mod4', 5, 100), D(2, 2, 100), D(4, 2, 50), D(6, 2, 50), P('pal3', 3, 100), P('emirp', 3, 2), P('emirp', 3, 300, M('h0')),
   P('mers', 3, 2), P('safe', 3, 20), P('sg', 3, 20), P('digp', 3, 100), P('n2p1', 3, 60), P('z1', 3, 500), PS('end7', 5, 100),
+  Q('reach', 2000, 20, { rule: R2 }),                                                              // （追加）2pルール
 ];
 const DAILY_POOL_2 = [      // ハード（50）：CPU（つよい）くらい。数は1000〜100万、ヒントは原則なし
   W(['hard']), W(['xhard'], H5), W(['normal', 'normal', 'normal']), W(['hard', 'hard'], H5), W(['normal'], M('l1', 'h0')), W(['hard'], M('t15')), W(['easy', 'easy', 'easy', 'easy', 'easy'], M('h0')),
@@ -626,36 +634,38 @@ const DAILY_POOL_2 = [      // ハード（50）：CPU（つよい）くらい�
   Q('largest', 6, 1000), Q('streakL', 5, 1000), Q('streakL', 4, 10000, M('h0')), Q('largest', 8, 2, M('h0', 't15')),
   C('smallest', 6, 10000), C('largest', 4, 1000), C('streakS', 5, 5000), C('streakL', 4, 10000),
   Q('reach', 100000, 100, M('h0')), Q('reach', 1000000, 1000, { hints: 3, lives: 5 }), Q('reach', 10000, 2, M('h0')),
-  Q('reach', 1000, 2, { maxMoves: 12 }), Q('reach', 10000, 2, { maxMoves: 16 }), Q('reach', 100000, 1000, { maxMoves: 8 }),
+  Q('reach', 1000, 2, { slack: 1 }), Q('reach', 10000, 2, { slack: 1 }), Q('reach', 100000, 1000, { slack: 1 }),
   RC(100000, 1000), RC(1000000, 10000), Q('reach', 1000000, 1000, M('h0', 'l1')),
   Q('count', 30, 2, M('h0')), Q('count', 20, 1000, M('h0', 't15')), C('count', 15, 5000),
   Q('say', 7919, 100), Q('say', 9973, 100), Q('say', 65537, 1000),
   P('zero', 5, 1000, M('h0')), PS('end1', 4, 1000), PS('mod4', 8, 1000), D(2, 3, 1000), D(4, 2, 10000), D(6, 2, 10000), P('pal5', 4, 10000), P('emirp', 5, 100), PS('emirp', 4, 100),
   P('mers', 4, 2), P('safe', 5, 100), PS('sg', 4, 100), P('digp', 5, 1000), P('n2p1', 4, 1000), P('z1', 4, 1000), P('pal3', 4, 100),
+  P('end2', 5, 20, { rule: R2 }), Q('reach', 5000, 30, { rule: R3, ...M('h0') }), Q('smallest', 6, 100, { rule: R3, ...M('h0') }),   // （追加）特殊ルール：2pで末尾2／3pルール
+  Q('largest', 5, 200, { rule: R2, ...M('h0') }), Q('streakL', 4, 100, { rule: RB, ...M('h0') }),
 ];
-const R2 = { m: 2 }, RV = { rev: true }, RR = (lo, hi) => ({ lo, hi });                          // 特殊ルール：2p／エマープ反転／範囲の倍率
-const RA = RR([1, 1], [3, 2]), RB = RR([11, 10], [19, 10]), RC_ = RR([6, 5], [9, 5]), RD = RR([1, 1], [6, 5]);   // 倍率：1〜1.5（最初の数8以上）／1.1〜1.9／1.2〜1.8（7以上）／1〜1.2（25以上）
 const DAILY_POOL_3 = [      // ベリーハード（50）：CPU（つよすぎ）をめざす。縛りは2つ、または特殊ルール。数は100万〜1000億
   W(['xhard']), W(['xhard'], M('h0')), W(['hard', 'hard'], M('h0')), W(['xhard', 'xhard'], H5), W(['hard'], M('l1', 'h0')), W(['xhard'], M('g0', 'h0')),
-  W(['hard'], { rule: R2, start: '20' }), W(['hard'], { rule: RV }),
+  W(['xhard'], { rule: R2, start: '20', ...M('h0') }), W(['hard'], { rule: RV }),
   Q('smallest', 8, 100000000, M('h0', 'l1')), Q('streakS', 5, 100000000, M('h0')), Q('streakS', 4, 1000000000, M('h0', 't15')),
   Q('largest', 8, 10000000, M('h0', 'l1')), Q('streakL', 6, 10000000, M('h0')), Q('streakL', 5, 1000000000, M('h0', 'g0')),
   C('smallest', 8, 100000000, M('h0')), C('largest', 6, 10000000, M('h0')), C('streakS', 5, 10000000, M('h0', 't15')), C('streakL', 4, 100000000, M('h0', 'l1')),
-  Q('reach', 10000000000, 1000, M('h0')), Q('reach', 100000, 2, { maxMoves: 20 }), Q('reach', 1000000000, 1000, { maxMoves: 22 }), Q('reach', 1000000, 2, { ...M('h0'), maxMoves: 23 }),
+  Q('reach', 10000000000, 1000, M('h0')), Q('reach', 100000, 2, { slack: 2 }), Q('reach', 1000000000, 1000, { slack: 2 }), Q('reach', 1000000, 2, { ...M('h0'), slack: 2 }),
   RC(10000000, 100000), RC(5000000, 50000), RC(1000000, 5000, M('h0')), Q('reach', 100000000000, 1000000, M('h0', 't15')),
   Q('count', 40, 2, M('h0')), C('count', 20, 1000000, M('h0')), Q('say', 99999989, 10000), Q('say', 1000000007, 100000, M('h0')), Q('say', 2147483647, 1000000, M('h0')),
-  P('mers', 4, 1000, M('h0')), PS('emirp', 4, 1000000, M('h0')), P('emirp', 8, 100, M('h0', 't15')), P('pal7', 4, 1000000, M('h0')),
+  P('mers', 4, 1000, M('h0')), PS('emirp', 4, 1000000, M('h0')), P('emirp', 8, 100, M('h0', 't15')), P('pal7', 4, 1000000, { ...M('h0'), vary: false }),
   PS('safe', 5, 1000000, M('h0')), PS('sg', 5, 1000000, M('h0')), D(4, 2, 10000000, M('h0')), P('z1', 5, 1000000, M('h0')),
-  Q('reach', 2000000, 4, { rule: R2 }), Q('smallest', 6, 100, { rule: R2, ...M('h0') }), Q('streakL', 5, 1000, { rule: R2, ...M('h0') }), Q('say', 1994, 4, { rule: R2 }),
+  Q('reach', 2000000000, 1000, { rule: R2, ...M('h0') }), Q('smallest', 8, 1000000, { rule: R2, ...M('h0', 'l1') }), Q('streakL', 6, 1000000, { rule: R2, ...M('h0', 't15') }), Q('say', 199999978, 10000, { rule: R2, ...M('h0') }),
   Q('reach', 1000, 30, { rule: RD, ...M('h0') }), Q('largest', 6, 1000000, { rule: RA }), Q('smallest', 6, 10000000, { rule: RB, ...M('h0') }), Q('count', 15, 50, { rule: RC_ }),
   P('emirp', 4, 2, { rule: RV }), P('emirp', 6, 2, { rule: RV, ...M('h0') }), Q('count', 10, 10, { rule: RV }),
+  P('end8', 6, 100000, { rule: R2, ...M('h0') }), Q('reach', 10000000000, 10000, { rule: R3, ...M('h0') }),   // （追加）2pで末尾8／3pルール
+  Q('streakS', 5, 10000000, { rule: R3, ...M('h0') }), Q('count', 20, 1000, { rule: R3, ...M('h0', 't15') }),
 ];
 const DAILY_POOLS = [DAILY_POOL_0, DAILY_POOL_1, DAILY_POOL_2, DAILY_POOL_3].map((pool, t) => pool.map((d, i) => ({ ...d, tier: t, id: 'enhv'[t] + String(i + 1).padStart(2, '0') })));
 
 const SMALL_DEF = '「言える中で最小の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番小さいものです。例：前の数が7なら11。';
 const LARGE_DEF = '「言える中で最大の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番大きいものです。例：前の数が7なら13。';
 const SMALL_DEF_R = '「言える中で最小の素数」は、言える範囲の素数のうち、一番小さいものです。', LARGE_DEF_R = '「言える中で最大の素数」は、言える範囲の素数のうち、一番大きいものです。';             // 範囲が変わるルール用
-const SMALL_DEF_D = '「言える中で最小の数」は、言える範囲で正解になる数（2p の形）のうち、一番小さいものです。', LARGE_DEF_D = '「言える中で最大の数」は、言える範囲で正解になる数（2p の形）のうち、一番大きいものです。';   // 2pルール用
+const SMALL_DEF_D = '「言える中で最小の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番小さいものです。', LARGE_DEF_D = '「言える中で最大の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番大きいものです。';   // 2pルール用
 function dailyTexts(d){                                 // 題名と説明（日本語の文言＋差し込む値。表示するときに tr() に通す）。説明は文の並び
   const n = d.n, WIN = ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}];
   const TOTAL = ['合計{n}回言えば達成です。', { n }], STREAK = ['自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }];
@@ -668,7 +678,7 @@ function dailyTexts(d){                                 // 題名と説明（日
       const def = dbl ? (small ? SMALL_DEF_D : LARGE_DEF_D) : ratio ? (small ? SMALL_DEF_R : LARGE_DEF_R) : (small ? SMALL_DEF : LARGE_DEF);
       const titles = { smallest: ['言える中で最小の素数を{n}回言おう！', '言える中で最小の数を{n}回言おう！'], largest: ['言える中で最大の素数を{n}回言おう！', '言える中で最大の数を{n}回言おう！'],
         streakS: ['言える中で最小の素数を{n}回連続で言おう！', '言える中で最小の数を{n}回連続で言おう！'], streakL: ['言える中で最大の素数を{n}回連続で言おう！', '言える中で最大の数を{n}回連続で言おう！'] };
-      return [[titles[d.goal][dbl ? 1 : 0], { n }], [[def, {}], streak ? STREAK : TOTAL]];
+      return [[titles[d.goal][dbl ? 1 : 0], { n }], [[def, { m: R.m }], streak ? STREAK : TOTAL]];
     }
     case 'reach':    return d.maxMoves
       ? [['{m}手以内に{n}を超えよう！', { m: d.maxMoves, n }], [['{n}より大きい数を言えば、その瞬間に達成です。', { n }], ['自分が言えた素数が{m}個になるまでに達成できないと、失敗です。（最短は{k}手）', { m: d.maxMoves, k: minMovesToExceed(d.start, n, { ...RULE_NORMAL, ...(d.rule || {}) }) }]]]
@@ -693,7 +703,11 @@ function dailyTexts(d){                                 // 題名と説明（日
 const ratioStr = a => String(a[0] / a[1]);
 function ruleTexts(R){                                  // 特殊ルールの題名の印と説明（ふだんのルールなら空）
   const tag = [], desc = [];
-  if (R.m > 1){ tag.push(['【2pルール】', {}]); desc.push(['素数 p の代わりに「2p」を言います。2p が言える範囲に入り、p が素数のときだけ正解です。（例：前の数が14なら、22と26が言えます）', {}]); }
+  if (R.m > 1){
+    const p0 = 7n * BigInt(R.m), v = { m: R.m, x: String(p0), y: String(ruleSmallest(R, p0)), z: String(ruleLargest(R, p0)) };
+    tag.push(['【{m}pルール】', v]);
+    desc.push(['素数 p の代わりに「{m}p」を言います。{m}p が言える範囲に入り、p が素数のときだけ正解です。（例：前の数が{x}なら、{y}と{z}が言えます）', v]);
+  }
   if (R.lo[0] / R.lo[1] !== 1 || R.hi[0] / R.hi[1] !== 2){
     const v = { a: ratioStr(R.lo), b: ratioStr(R.hi), x: String(ruleLo(R, 100n)), y: String(ruleHi(R, 100n)) };
     tag.push(['【範囲 {a}〜{b}倍】', v]);
@@ -703,13 +717,22 @@ function ruleTexts(R){                                  // 特殊ルールの題
   if (R.rev){ tag.push(['【エマープ反転】', {}]); desc.push(['エマープ（逆から読むと別の素数になる素数）を言うと、次の前の数は、その数を逆から読んだ数になります。（例：13を言うと、次は31から）', {}]); }
   return { tag: tag[0] || null, desc };
 }
-function dailyResolve(d){                               // お題の定義 → 遊ぶための設定と文言
-  const [title, parts0] = dailyTexts(d), mods = d.mods || [], has = m => mods.includes(m), R = { ...RULE_NORMAL, ...(d.rule || {}) }, rt = ruleTexts(R), parts = [...rt.desc, ...parts0], desc = parts.slice();
+/* 最初の数は、お題の「最小値」の1〜4倍の範囲で、周期ごとに変わる（同じ日は誰でも同じ）。勝つ・競走・最初の数が10未満のお題は固定 */
+const DAILY_START_MULS = [[1, 1], [6, 5], [3, 2], [2, 1], [5, 2], [3, 1], [4, 1]];
+const canVary = d => d.goal !== 'win' && d.goal !== 'race' && BigInt(d.start || '2') >= 10n && d.vary !== false;
+const startFor = (d, variant) => { const s = BigInt(d.start || '2'); if (!canVary(d)) return s; const [a, b] = DAILY_START_MULS[variant % DAILY_START_MULS.length]; return s * BigInt(a) / BigInt(b); };
+const ASSIST_GOALS = new Set(['pred', 'pair', 'smallest', 'largest', 'streakS', 'streakL', 'say']);   // ヒントがお題の達成を助けるお題（手数制限つきの「超える」も）
+function dailyResolve(d, variant = 0){                  // お題の定義 → 遊ぶための設定と文言（variant＝最初の数の倍率の番号）
+  const mods = d.mods || [], has = m => mods.includes(m), R = { ...RULE_NORMAL, ...(d.rule || {}) }, rt = ruleTexts(R);
+  const start = startFor(d, variant), maxMoves = d.slack != null ? minMovesToExceed(start, d.n, R) + d.slack : 0;
+  const hints = has('h0') ? 0 : (d.hints != null ? d.hints : DAILY_BASE.hints), assist = ASSIST_GOALS.has(d.goal) || (d.goal === 'reach' && maxMoves > 0);
+  const [title, parts0] = dailyTexts({ ...d, start: String(start), maxMoves }), desc = [...rt.desc, ...parts0];
   if (has('g0')) desc.push(['範囲外の数はミスになり、範囲のガイドと警告も出ません。', {}]);
   if (has('p0')) desc.push(['パスは使えません。', {}]);
-  return { id: d.id, tier: d.tier, goal: d.goal, n: d.n || 1, pred: d.pred || null, streak: !!d.streak, d: d.d || 0, maxMoves: d.maxMoves || 0, mods,
-    mode: d.mode, cpuLv: d.cpu || [], start: d.start || '2',
-    lives: has('l1') ? 1 : (d.lives || DAILY_BASE.lives), hints: has('h0') ? 0 : (d.hints != null ? d.hints : DAILY_BASE.hints), time: has('t15') ? 15 : DAILY_BASE.time,
+  if (assist && hints > 0) desc.push(['ヒントを使うと、お題の達成を助ける数を教えてくれます。', {}]);
+  return { id: d.id, tier: d.tier, goal: d.goal, n: d.n || 1, pred: d.pred || null, streak: !!d.streak, d: d.d || 0, maxMoves, mods, assist,
+    mode: d.mode, cpuLv: d.cpu || [], start: String(start), startMin: d.start || '2', startMax: String(canVary(d) ? BigInt(d.start) * 4n : start),
+    lives: has('l1') ? 1 : (d.lives || DAILY_BASE.lives), hints, time: has('t15') ? 15 : DAILY_BASE.time,
     rules: { pass: !has('p0'), guide: !has('g0'), warnSmall: false, warnBig: false, smallRule: has('g0') ? 'miss' : 'skip', bigRule: has('g0') ? 'miss' : 'skip' },
     rule: R, ruleTag: rt.tag, title, desc };
 }
@@ -725,7 +748,11 @@ function dailyIndex(dayN, L, tier){
   return a[pos];
 }
 const dayNumber = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / 86400000);        // 1970-01-01 からの日数（端末の日付をそのまま使う）
-function dailyFor(dayN, tier = 0){ const pool = DAILY_POOLS[tier]; return pool.length ? dailyResolve(pool[dailyIndex(dayN, pool.length, tier)]) : null; }
+function dailyFor(dayN, tier = 0){
+  const pool = DAILY_POOLS[tier]; if (!pool.length) return null;
+  const idx = dailyIndex(dayN, pool.length, tier), epoch = Math.floor(dayN / pool.length);
+  return dailyResolve(pool[idx], mix32(epoch * 40503 + idx * 7919 + tier * 977 + 1) % DAILY_START_MULS.length);   // 同じお題でも、周期ごとに最初の数が変わる
+}
 
 const goalInit = () => ({ count: 0, streak: 0, lastOk: null });
 const STREAK_GOALS = new Set(['streakS', 'streakL']);
@@ -754,6 +781,34 @@ function goalOnBreak(c, st){ st.streak = 0; st.lastOk = null; if (isStreak(c)) s
 function goalProgress(c, st){                           // 進み具合 [いま, 目標]（表示しないお題は null）
   if (['smallest', 'largest', 'streakS', 'streakL', 'count'].includes(c.goal) || ((c.goal === 'pred' || c.goal === 'pair') && (c.n > 1 || c.streak))) return [Math.min(st.count, c.n), c.n];
   return null;
+}
+/* ---- ヒント：お題の達成を助ける数（条件の素数・2つ組・最小／最大・言う数・手数制限つきの「超える」）。なければ範囲内のランダムな正解 ---- */
+const HINT_PRIME_FIRST = new Set(['emirp', 'safe', 'sg']);         // 素数判定が重い条件は、先に素数かどうかを見る
+function goalHint(c, st, prev){
+  const R = c.rule || RULE_NORMAL, lo = ruleLo(R, prev), hi = ruleHi(R, prev), size = hi - lo + 1n;
+  switch (c.goal){
+    case 'smallest': case 'streakS': return ruleSmallest(R, prev);
+    case 'largest': case 'streakL': return ruleLargest(R, prev);
+    case 'reach': return c.maxMoves ? ruleLargest(R, prev) : ruleRandom(R, prev);
+    case 'say': { const t = BigInt(c.n); return t >= lo && t <= hi ? t : ruleLargest(R, prev); }
+    case 'pair': {
+      const d = BigInt(c.d);
+      if (st.lastOk !== null && st.lastOk + d >= lo && st.lastOk + d <= hi && ruleOk(R, st.lastOk + d)) return st.lastOk + d;   // いま言えば組が完成する
+      const found = []; for (let x = lo; x <= hi && found.length < 3 && x < lo + 200000n; x++) if (ruleOk(R, x) && isPrime(x + d)) found.push(x);   // 次の数も素数になる数
+      return found.length ? found[Math.floor(Math.random() * found.length)] : ruleLargest(R, prev);
+    }
+    case 'pred': {
+      const f = GOAL_PRED[c.pred], found = [];
+      if (c.pred === 'n2p1'){ for (let k = isqrt(lo - 1n); found.length < 5; k++){ const x = k * k + 1n; if (x > hi) break; if (x >= lo && ruleOk(R, x)) found.push(x); } }
+      else if (c.pred.startsWith('mers')){ for (let e = 2n; found.length < 5; e++){ const x = (1n << e) - 1n; if (x > hi) break; if (x >= lo && ruleOk(R, x) && f(x)) found.push(x); } }
+      else {
+        const total = size > 200000n ? 200000 : Number(size), off = size > 200000n ? randBig(size) : 0n;   // 窓が広いときは、途中から探す
+        for (let i = 0; i < total && found.length < 5; i++){ const x = lo + (off + BigInt(i)) % size; if (HINT_PRIME_FIRST.has(c.pred) ? (ruleOk(R, x) && f(x)) : (f(x) && ruleOk(R, x))) found.push(x); }
+      }
+      return found.length ? found[Math.floor(Math.random() * found.length)] : ruleLargest(R, prev);
+    }
+  }
+  return ruleRandom(R, prev);
 }
 // </DAILY>
 </script>
@@ -899,15 +954,15 @@ const EN = {
   '言える中で最小の数を{n}回連続で言おう！':'Say the smallest number you are allowed to say, {n} times in a row!', '言える中で最大の数を{n}回連続で言おう！':'Say the largest number you are allowed to say, {n} times in a row!',
   '「言える中で最小の素数」は、言える範囲の素数のうち、一番小さいものです。':'"The smallest prime you are allowed to say" is the smallest prime in the allowed range.',
   '「言える中で最大の素数」は、言える範囲の素数のうち、一番大きいものです。':'"The largest prime you are allowed to say" is the largest prime in the allowed range.',
-  '「言える中で最小の数」は、言える範囲で正解になる数（2p の形）のうち、一番小さいものです。':'"The smallest number you are allowed to say" is the smallest correct number (of the form 2p) in the allowed range.',
-  '「言える中で最大の数」は、言える範囲で正解になる数（2p の形）のうち、一番大きいものです。':'"The largest number you are allowed to say" is the largest correct number (of the form 2p) in the allowed range.',
-  '【2pルール】':'[2p rule] ', '【範囲 {a}〜{b}倍】':'[Range ×{a}–×{b}] ', '【エマープ反転】':'[Emirp reversal] ',
-  '素数 p の代わりに「2p」を言います。2p が言える範囲に入り、p が素数のときだけ正解です。（例：前の数が14なら、22と26が言えます）':'Say "2p" instead of a prime p. It counts only when 2p is in the allowed range and p is prime. (Example: if the previous number is 14, you can say 22 or 26.)',
+  '「言える中で最小の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番小さいものです。':'"The smallest number you are allowed to say" is the smallest correct number (of the form {m}p) in the allowed range.',
+  '「言える中で最大の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番大きいものです。':'"The largest number you are allowed to say" is the largest correct number (of the form {m}p) in the allowed range.',
+  '【{m}pルール】':'[{m}p rule] ', '【範囲 {a}〜{b}倍】':'[Range ×{a}–×{b}] ', '【エマープ反転】':'[Emirp reversal] ',
+  '素数 p の代わりに「{m}p」を言います。{m}p が言える範囲に入り、p が素数のときだけ正解です。（例：前の数が{x}なら、{y}と{z}が言えます）':'Say "{m}p" instead of a prime p. It counts only when {m}p is in the allowed range and p is prime. (Example: if the previous number is {x}, you can say {y} or {z}.)',
   '言える範囲は、前の数より大きく、前の数の{b}倍より小さい数です。（例：前の数が100なら、{x}〜{y}）':'The allowed range is more than the previous number and less than {b} times it. (Example: if the previous number is 100, {x}–{y}.)',
   '言える範囲は、前の数の{a}倍より大きく、{b}倍より小さい数です。（例：前の数が100なら、{x}〜{y}）':'The allowed range is more than {a} times the previous number and less than {b} times it. (Example: if the previous number is 100, {x}–{y}.)',
   'エマープ（逆から読むと別の素数になる素数）を言うと、次の前の数は、その数を逆から読んだ数になります。（例：13を言うと、次は31から）':'When someone says an emirp (a prime that becomes another prime when reversed), the next "previous number" is that number reversed. (Example: if 13 is said, the next number starts from 31.)',
   '範囲より小さい':'Below the range', '範囲より大きい':'Above the range', '範囲より小さいです':'Below the range', '範囲より大きいです':'Above the range',
-  '2pの形ではない（偶数ではない）':'Not of the form 2p (not even)', '↺ 次は {r} から':'↺ next from {r}', '半分が素数ではない（{f}の倍数）':'Half of it is not prime (multiple of {f})',
+  '{m}pの形ではない（{m}の倍数ではない）':'Not of the form {m}p (not a multiple of {m})', 'ヒントを使うと、お題の達成を助ける数を教えてくれます。':'A hint tells you a number that helps you complete the challenge.', 'ヒント（お題の助けになる数・残り {n} 回）':'Hint (a number that helps with the challenge · {n} left)', '↺ 次は {r} から':'↺ next from {r}', '{m}で割った数が素数ではない（{f}の倍数）':'The number divided by {m} is not prime (multiple of {f})',
   '7桁以上の回文素数':'palindromic prime with 7+ digits', '131071以上のメルセンヌ素数':'Mersenne prime of 131071 or more',
   '前から読んでも後ろから読んでも同じになる、7桁以上の素数（例：1003001、1008001）':'a prime with 7 or more digits that reads the same forwards and backwards (e.g. 1003001, 1008001)',
   '2のべき乗より1小さい素数（例：131071、524287、2147483647）':'a prime that is one less than a power of 2 (e.g. 131071, 524287, 2147483647)',
@@ -915,7 +970,7 @@ const EN = {
   '0を含む素数':'prime containing 0', '末尾が1の素数':'prime ending in 1', '末尾が7の素数':'prime ending in 7', '4n+1型の素数':'prime of the form 4n+1',
   '回文素数':'palindromic prime', '3桁以上の回文素数':'palindromic prime with 3+ digits', '5桁以上の回文素数':'palindromic prime with 5+ digits', 'エマープ':'emirp',
   'メルセンヌ素数':'Mersenne prime', '127以上のメルセンヌ素数':'Mersenne prime of 127 or more', '8191以上のメルセンヌ素数':'Mersenne prime of 8191 or more',
-  '安全素数':'safe prime', 'ソフィー・ジェルマン素数':'Sophie Germain prime', '全桁が素数の素数':'prime made only of the digits 2, 3, 5 and 7', 'n²+1型の素数':'prime of the form n²+1', '0を含み末尾が1の素数':'prime containing 0 and ending in 1',
+  '安全素数':'safe prime', 'ソフィー・ジェルマン素数':'Sophie Germain prime', '全桁が素数の素数':'prime made only of the digits 2, 3, 5 and 7', 'n²+1型の素数':'prime of the form n²+1', '0を含み末尾が1の素数':'prime containing 0 and ending in 1', '末尾が2の数':'number ending in 2', '末尾が4の数':'number ending in 4', '末尾が6の数':'number ending in 6', '末尾が8の数':'number ending in 8',
   '数字の0を含む素数（例：101、307）':'a prime that contains the digit 0 (e.g. 101, 307)', '一の位が1の素数（例：11、31、41）':'a prime whose last digit is 1 (e.g. 11, 31, 41)',
   '一の位が7の素数（例：7、17、37）':'a prime whose last digit is 7 (e.g. 7, 17, 37)', '4で割ると1余る素数（例：5、13、17）':'a prime that leaves remainder 1 when divided by 4 (e.g. 5, 13, 17)',
   '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）':'a prime with 2 or more digits that reads the same forwards and backwards (e.g. 11, 101, 131)',
@@ -930,6 +985,10 @@ const EN = {
   '2桁以上で、すべての桁が2・3・5・7のどれかである素数（例：23、37、223、227）':'a prime with 2 or more digits, every digit being 2, 3, 5 or 7 (e.g. 23, 37, 223, 227)',
   'ある整数の2乗に1を足した形の素数（例：5＝2²+1、17、37、101）':'a prime that is a perfect square plus 1 (e.g. 5 = 2²+1, 17, 37, 101)',
   '数字の0を含み、一の位が1の素数（例：101、401、601）':'a prime that contains the digit 0 and ends in 1 (e.g. 101, 401, 601)',
+  '一の位が2の数（2pルールでは、一の位が1の素数の2倍。例：22、62、82）':'a number whose last digit is 2 (under the 2p rule: twice a prime ending in 1, e.g. 22, 62, 82)',
+  '一の位が4の数（2pルールでは、一の位が7の素数の2倍。例：14、34、74）':'a number whose last digit is 4 (under the 2p rule: twice a prime ending in 7, e.g. 14, 34, 74)',
+  '一の位が6の数（2pルールでは、一の位が3の素数の2倍。例：26、46、86）':'a number whose last digit is 6 (under the 2p rule: twice a prime ending in 3, e.g. 26, 46, 86)',
+  '一の位が8の数（2pルールでは、一の位が9の素数の2倍。例：38、58、118）':'a number whose last digit is 8 (under the 2p rule: twice a prime ending in 9, e.g. 38, 58, 118)',
   '前後が同じ数（回文）は含みません。':'Palindromes do not count.', '31以上です。':'It must be 31 or more.', '5以上です。':'It must be 5 or more.',
   // ---- 統計・履歴 ----
   '日別（7日）':'Daily (7 days)', '週別（8週）':'Weekly (8 weeks)', '履歴':'History', '期間':'Period', '回数':'Games',
@@ -1441,7 +1500,7 @@ const tierDone = (key, tier) => !!((loadDaily()[key] || {})[tier] || {}).ok;
 function predName(pk, form){                            // 条件の呼び名（英語では a/an と複数形をつける）
   const base = tr(PRED_INFO[pk][0]);
   if (S.lang !== 'en' || form === 'q') return base;
-  if (form === 'pl') return /\bprime\b/.test(base) ? base.replace(/\bprime\b/, 'primes') : base + 's';
+  if (form === 'pl') return /\b(prime|number)\b/.test(base) ? base.replace(/\b(prime|number)\b/, '$1s') : base + 's';
   return (/^[aeiou]/i.test(base) ? 'an ' : 'a ') + base;
 }
 function chVars(c, v){
@@ -1672,11 +1731,11 @@ function success(n){
   g.cur = nextAlive(g.cur); beginTurn(false);
 }
 
-const JV = { ok:'素数', small:'小さすぎ（前の数以下）', big:'大きすぎ（2倍以上）', composite:'素数ではない', nodouble:'2pの形ではない（偶数ではない）', timeout:'時間切れ', pass:'パス' };
+const JV = { ok:'素数', small:'小さすぎ（前の数以下）', big:'大きすぎ（2倍以上）', composite:'素数ではない', nodouble:'{m}pの形ではない（{m}の倍数ではない）', timeout:'時間切れ', pass:'パス' };
 const BAD = new Set(['small','big','composite','nodouble','timeout']);
 const special = () => G && G.rule && (G.rule.lo[0] !== G.rule.lo[1] || G.rule.hi[0] !== 2 * G.rule.hi[1]);   // 範囲が変わるルールか
-const judgeText = l => l.kind === 'composite' && l.factor ? tr(G && G.rule.m > 1 ? '半分が素数ではない（{f}の倍数）' : '素数ではない（{f}の倍数）', { f: l.factor })
-  : special() && (l.kind === 'small' || l.kind === 'big') ? tr(l.kind === 'small' ? '範囲より小さい' : '範囲より大きい') : tr(JV[l.kind] || '');
+const judgeText = l => l.kind === 'composite' && l.factor ? tr(G && G.rule.m > 1 ? '{m}で割った数が素数ではない（{f}の倍数）' : '素数ではない（{f}の倍数）', { m: G ? G.rule.m : 1, f: l.factor })
+  : special() && (l.kind === 'small' || l.kind === 'big') ? tr(l.kind === 'small' ? '範囲より小さい' : '範囲より大きい') : tr(JV[l.kind] || '', { m: G ? G.rule.m : 1 });
 
 function fail(reason, n){
   const g = G, p = curP();
@@ -1764,8 +1823,9 @@ const clr = () => { if (canInput()){ G.typed = ''; renderInput(); } };
 function hint(){
   if (!canInput()) return;
   const p = curP(); if (p.hints <= 0) return;
-  p.hints--; G.hintVal = ruleRandom(G.rule, G.prev);
-  G.last = {kind:'hint', name:p.name, n:G.hintVal, left:p.hints}; renderAll();
+  p.hints--; const assist = !!(G.ch && CH && CH.assist);                    // チャレンジでは、お題の達成を助ける数を教える
+  G.hintVal = (assist ? goalHint(CH, G.ch.st, G.prev) : null) ?? ruleRandom(G.rule, G.prev);
+  G.last = {kind:'hint', name:p.name, n:G.hintVal, left:p.hints, assist}; renderAll();
 }
 $('#pad').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; b.blur();
@@ -1853,7 +1913,7 @@ function renderJudge(){
   j.classList.toggle('hintmode', l.kind === 'hint'); v.style.fontSize = ''; v.className = 'jv';
   if (l.kind === 'start'){ cap.textContent = tr('前回の判定結果'); v.textContent = '―'; nt.textContent = tr('ゲームスタート'); return; }
   if (l.kind === 'hint'){
-    cap.textContent = tr('ヒント（範囲内の素数・残り {n} 回）', { n: l.left }); v.innerHTML = fmtGroupHTML(l.n); fitText(v, effLen(v.textContent), 20, 9); return;
+    cap.textContent = tr(l.assist ? 'ヒント（お題の助けになる数・残り {n} 回）' : 'ヒント（範囲内の素数・残り {n} 回）', { n: l.left }); v.innerHTML = fmtGroupHTML(l.n); fitText(v, effLen(v.textContent), 20, 9); return;
   }
   cap.textContent = tr('前回の判定結果'); v.textContent = judgeText(l);
   if (l.soft) v.classList.add('soft'); else if (BAD.has(l.kind)) v.classList.add('bad');
