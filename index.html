@@ -219,6 +219,10 @@ button:disabled{opacity:.35;cursor:default}
 .dsheet .dtag{font-weight:700;color:var(--acct)}
 .dsheet .ddone{margin-left:auto;font-weight:700;color:var(--acct)}
 .dsheet h3{margin:6px 0 8px;font-size:19px;line-height:1.35}
+.dsheet .dall{color:var(--acct);font-weight:700;font-size:13px}
+.dtabs{display:flex;gap:4px;margin:8px 0 6px}
+.dtab{flex:1 1 auto;min-width:0;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--mut);font-size:12.5px;white-space:nowrap}
+.dtab.on{border-color:var(--acc);color:var(--acct);font-weight:700;background:var(--sub)}
 .dsheet p{margin:6px 0;font-size:14px;line-height:1.55}
 #goalbar{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sub);font-size:13px;line-height:1.3;cursor:pointer}
 #goalbar .gt{flex:1;min-width:0;font-weight:700}
@@ -511,77 +515,141 @@ function parseBigInput(t){                   // "12345" / "1,234" / "1.234567890
 // <DAILY>
 /* ---- デイリーチャレンジ：お題の定義・日付からの選び方・達成の判定（画面や保存に依存しない部分）。tests/test-daily.js が取り出して検査する ---- */
 const DAILY_BASE = { lives:3, hints:1, time:30, pass:true, smallRule:'skip', bigRule:'skip', guide:true, warnSmall:false, warnBig:false };   // 始めたてのときの設定（初期設定と同じ）
+const DAILY_TIER_NAMES = ['イージー', 'ノーマル', 'ハード', 'ベリーハード'];      // 段階（めざすCPUの強さ：よわいより少し強い／ふつう／つよい／つよすぎ）
 const nextPrimeAbove = n => { let x = n + 1n; while (!isPrime(x)) x++; return x; };               // 言える範囲で一番小さい素数
 const largestPrimeBelowDouble = n => { let x = 2n * n - 1n; while (x > n && !isPrime(x)) x--; return x; };   // 言える範囲で一番大きい素数
-const revDigits = n => BigInt([...n.toString()].reverse().join(''));
-const GOAL_PRED = {                                     // 「〜な素数を言おう」の条件（n は素数として判定済みの数）
-  zero:  n => n.toString().includes('0'),               // 0を含む
-  end1:  n => n % 10n === 1n,                           // 末尾が1
-  mod4:  n => n % 4n === 1n,                            // 4n+1型
-  pal:   n => { const s = n.toString(); return s.length >= 2 && s === [...s].reverse().join(''); },   // 回文素数（2桁以上）
-  emirp: n => { const r = revDigits(n); return r !== n && isPrime(r); },                              // エマープ（回文は除く）
-  mers:  n => n >= 31n && ((n + 1n) & n) === 0n,        // メルセンヌ素数（2のべき乗−1。3と7は簡単すぎるので除く）
-};
-/* お題の一覧（デイリーチャレンジ＝いちばん易しい段階）。goal=達成の条件、n=個数や目標、start=最初の数。
-   ライフ・ヒント・制限時間は DAILY_BASE から。例外は lives / hints で指定（個数は説明に表示される）。cpu=相手のCPUの強さ */
-const DAILY_POOL_0 = [
-  { id:'win-easy',   goal:'win', mode:'cpu', cpu:['easy'] },
-  { id:'win-normal', goal:'win', mode:'cpu', cpu:['normal'], lives:5, hints:5 },
-  { id:'win-2cpu',   goal:'win', mode:'cpu', cpu:['easy', 'easy'] },
-  { id:'c-small5',   goal:'smallest', n:5,  mode:'cpu', cpu:['max'] },
-  { id:'c-large3',   goal:'largest',  n:3,  mode:'cpu', cpu:['max'] },
-  { id:'c-streaks4', goal:'streakS',  n:4,  mode:'cpu', cpu:['max'] },
-  { id:'c-streakl3', goal:'streakL',  n:3,  mode:'cpu', cpu:['max'] },
-  { id:'c-reach1k',  goal:'reach',    n:1000, mode:'cpu', cpu:['max'] },
-  { id:'c-count5',   goal:'count',    n:5,  mode:'cpu', cpu:['max'] },
-  { id:'s-reach1k',  goal:'reach', n:1000,  mode:'solo', lives:5, hints:5 },
-  { id:'s-reach10k', goal:'reach', n:10000, mode:'solo', lives:5, hints:5, start:'100' },
-  { id:'s-small10',  goal:'smallest', n:10, mode:'solo' },
-  { id:'s-large5',   goal:'largest',  n:5,  mode:'solo' },
-  { id:'s-streaks8', goal:'streakS',  n:8,  mode:'solo' },
-  { id:'s-streakl5', goal:'streakL',  n:5,  mode:'solo' },
-  { id:'s-count15',  goal:'count',    n:15, mode:'solo' },
-  { id:'s-say59',    goal:'say',      n:59, mode:'solo' },
-  { id:'s-zero',     goal:'pred', pred:'zero',  mode:'solo', start:'50' },
-  { id:'s-end1',     goal:'pred', pred:'end1',  n:3, mode:'solo' },
-  { id:'s-mod4',     goal:'pred', pred:'mod4',  n:3, mode:'solo' },
-  { id:'s-twin',     goal:'twin', mode:'solo', start:'30' },
-  { id:'s-pal',      goal:'pred', pred:'pal',   mode:'solo', start:'50' },
-  { id:'s-emirp',    goal:'pred', pred:'emirp', mode:'solo' },
-  { id:'s-mers',     goal:'pred', pred:'mers',  mode:'solo' },
-];
-const DAILY_POOLS = [DAILY_POOL_0];                     // 段階ごとのお題（0=デイリーチャレンジ。1=ハード、2=ベリーハード は今後）
-
-const PRED_TEXT = {                                     // 条件ごとの［題名, 説明］（題名の {n} は個数）
-  zero:  ['0を含む素数を言おう！', '数字の0を含む素数（例：101、307）を言えば達成です。'],
-  end1:  ['末尾が1の素数を{n}個言おう！', '一の位が1の素数（例：11、31、41）を、合計{n}個言えば達成です。'],
-  mod4:  ['4n+1型の素数を{n}個言おう！', '4で割ると1余る素数（例：5、13、17）を、合計{n}個言えば達成です。'],
-  pal:   ['回文素数を言おう！', '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）を言えば達成です。'],
-  emirp: ['エマープを言おう！', '逆から読むと別の素数になる素数（例：13は31、17は71）を言えば達成です。前後が同じ数（回文）は含みません。'],
-  mers:  ['メルセンヌ素数を言おう！', '2のべき乗より1小さい素数（例：31、127、8191）を言えば達成です。31以上です。'],
-};
-function dailyTexts(d){                                 // 題名と説明（日本語の文言＋差し込む値。表示するときに tr() に通す）
-  const n = d.n;
-  switch (d.goal){
-    case 'win':      return d.cpu.length > 1
-      ? [['{c}人のCPU（{lv}）と同時に戦って勝とう！', { c:d.cpu.length, lvId:d.cpu[0] }], ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}]]
-      : [['CPU（{lv}）と戦って勝とう！', { lvId:d.cpu[0] }], ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}]];
-    case 'smallest': return [['なるべく小さい素数を{n}回言おう！', { n }], ['「なるべく小さい」は、言える範囲（前の数より大きく、2倍より小さい）で一番小さい素数のことです。例：前の数が7なら11。合計{n}回言えば達成です。', { n }]];
-    case 'largest':  return [['なるべく大きい素数を{n}回言おう！', { n }], ['「なるべく大きい」は、言える範囲（前の数より大きく、2倍より小さい）で一番大きい素数のことです。例：前の数が7なら13。合計{n}回言えば達成です。', { n }]];
-    case 'streakS':  return [['なるべく小さい素数を{n}回連続で言おう！', { n }], ['「なるべく小さい」は、言える範囲（前の数より大きく、2倍より小さい）で一番小さい素数のことです。例：前の数が7なら11。自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }]];
-    case 'streakL':  return [['なるべく大きい素数を{n}回連続で言おう！', { n }], ['「なるべく大きい」は、言える範囲（前の数より大きく、2倍より小さい）で一番大きい素数のことです。例：前の数が7なら13。自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }]];
-    case 'reach':    return [['{n}を超えよう！', { n }], ['{n}より大きい数を言えば、その瞬間に達成です。', { n }]];
-    case 'count':    return [['1ゲームで素数を{n}個言おう！', { n }], ['正しい素数を合計{n}個言えば達成です。', { n }]];
-    case 'say':      return [['{n}を言おう！', { n }], ['{n}をちょうど言えば達成です。', { n }]];
-    case 'twin':     return [['差が2の素数の2つ組を言おう！', {}], ['続けて言った2つの素数の差がちょうど2（例：11と13）になれば達成です。間にパスやミスが入ると、数え直しです。', {}]];
-    case 'pred':     return [[PRED_TEXT[d.pred][0], { n: d.n || 1 }], [PRED_TEXT[d.pred][1], { n: d.n || 1 }]];
-  }
-  return [['', {}], ['', {}]];
+function minMovesToExceed(start, target){                  // start から target を超えるまでの最短手数（毎回、一番大きい素数を言う）
+  let p = BigInt(start), k = 0; const t = BigInt(target);
+  while (p <= t && k < 500){ p = largestPrimeBelowDouble(p); k++; }
+  return k;
 }
-function dailyResolve(d, tier){                         // お題の定義 → 遊ぶための設定と文言
-  const [title, desc] = dailyTexts(d);
-  return { id:d.id, tier, goal:d.goal, n:d.n || 1, pred:d.pred || null, mode:d.mode, cpuLv:d.cpu || [], start:d.start || '2',
-    lives: d.lives || DAILY_BASE.lives, hints: d.hints != null ? d.hints : DAILY_BASE.hints, time: d.time != null ? d.time : DAILY_BASE.time, title, desc };
+const revDigits = n => BigInt([...n.toString()].reverse().join(''));
+const isPalStr = s => s === [...s].reverse().join('');
+const isMers = n => ((n + 1n) & n) === 0n;                  // 2のべき乗−1
+const GOAL_PRED = {                                         // 「〜な素数を言おう」の条件（n は素数として判定済みの数）
+  zero:    n => n.toString().includes('0'),
+  end1:    n => n % 10n === 1n,
+  end7:    n => n % 10n === 7n,
+  mod4:    n => n % 4n === 1n,
+  pal:     n => { const s = n.toString(); return s.length >= 2 && isPalStr(s); },
+  pal3:    n => { const s = n.toString(); return s.length >= 3 && isPalStr(s); },
+  pal5:    n => { const s = n.toString(); return s.length >= 5 && isPalStr(s); },
+  emirp:   n => { const r = revDigits(n); return r !== n && isPrime(r); },
+  mers:    n => n >= 31n && isMers(n),
+  mers127: n => n >= 127n && isMers(n),
+  mers8191:n => n >= 8191n && isMers(n),
+  safe:    n => n % 2n === 1n && isPrime((n - 1n) / 2n),
+  sg:      n => isPrime(2n * n + 1n),
+  digp:    n => n >= 10n && /^[2357]+$/.test(n.toString()),
+  n2p1:    n => { if (n < 5n) return false; const r = isqrt(n - 1n); return r * r === n - 1n; },
+  z1:      n => n.toString().includes('0') && n % 10n === 1n,
+};
+const PRED_INFO = {                                         // 条件ごとの［呼び名, 説明, 補足］
+  zero:    ['0を含む素数', '数字の0を含む素数（例：101、307）', null],
+  end1:    ['末尾が1の素数', '一の位が1の素数（例：11、31、41）', null],
+  end7:    ['末尾が7の素数', '一の位が7の素数（例：7、17、37）', null],
+  mod4:    ['4n+1型の素数', '4で割ると1余る素数（例：5、13、17）', null],
+  pal:     ['回文素数', '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）', null],
+  pal3:    ['3桁以上の回文素数', '前から読んでも後ろから読んでも同じになる、3桁以上の素数（例：101、131、151）', null],
+  pal5:    ['5桁以上の回文素数', '前から読んでも後ろから読んでも同じになる、5桁以上の素数（例：10301、10501）', null],
+  emirp:   ['エマープ', '逆から読むと別の素数になる素数（例：13は31、17は71）', '前後が同じ数（回文）は含みません。'],
+  mers:    ['メルセンヌ素数', '2のべき乗より1小さい素数（例：31、127、8191）', '31以上です。'],
+  mers127: ['127以上のメルセンヌ素数', '2のべき乗より1小さい素数（例：127、8191、131071）', null],
+  mers8191:['8191以上のメルセンヌ素数', '2のべき乗より1小さい素数（例：8191、131071、524287）', null],
+  safe:    ['安全素数', '2q+1の形（qも素数）で表せる素数（例：23＝2×11+1、47、59）', null],
+  sg:      ['ソフィー・ジェルマン素数', '2倍して1を足した数も素数になる素数（例：23は47も素数、29、41）', null],
+  digp:    ['全桁が素数の素数', '2桁以上で、すべての桁が2・3・5・7のどれかである素数（例：23、37、223、227）', null],
+  n2p1:    ['n²+1型の素数', 'ある整数の2乗に1を足した形の素数（例：5＝2²+1、17、37、101）', '5以上です。'],
+  z1:      ['0を含み末尾が1の素数', '数字の0を含み、一の位が1の素数（例：101、401、601）', null],
+};
+/* ---- お題の一覧（段階ごと）。goal=達成の条件、n=個数や目標、start=最初の数、mode=solo（1人）／cpu（CPUと対戦）。
+   mods=縛り、hints・lives=ヒントとライフ（始めたてのときの設定から変える分）、maxMoves=手数制限。cpu=相手のCPUの強さ（無敵は表示しない） ---- */
+const Q  = (goal, n, start, o = {}) => ({ goal, n, start: String(start), mode: 'solo', ...o });
+const C  = (goal, n, start, o = {}) => ({ goal, n, start: String(start), mode: 'cpu', cpu: ['max'], ...o });
+const W  = (cpu, o = {}) => ({ goal: 'win', mode: 'cpu', cpu, ...o });
+const P  = (pred, n, start, o = {}) => Q('pred', n, start, { pred, ...o });
+const PS = (pred, n, start, o = {}) => Q('pred', n, start, { pred, streak: true, ...o });
+const D  = (d, n, start, o = {}) => Q('pair', n, start, { d, ...o });
+const RC = (n, start, o = {}) => C('race', n, start, o);
+const M  = (...mods) => ({ mods });
+const H5 = { hints: 5, lives: 5 };
+const DAILY_POOL_0 = [      // イージー（20）：CPU（よわい）より少し強いくらい。数は〜1000（最大でも1万）
+  W(['easy']), W(['normal'], H5),
+  C('smallest', 5, 2), C('largest', 3, 2), C('streakS', 4, 2), C('streakL', 3, 2),
+  Q('reach', 1000, 2, H5), Q('reach', 10000, 100, H5),
+  Q('smallest', 10, 2), Q('largest', 5, 2), Q('streakS', 8, 2), Q('streakL', 5, 2),
+  Q('say', 59, 2), P('zero', 1, 50), P('end1', 3, 2), P('mod4', 3, 2), D(2, 1, 30), P('pal', 1, 50), P('emirp', 1, 2), P('mers', 1, 2),
+];
+const DAILY_POOL_1 = [      // ノーマル（50）：CPU（ふつう）くらい。数は100〜1万
+  W(['normal']), W(['hard'], H5), W(['easy', 'easy']), W(['easy', 'easy', 'easy'], { hints: 3, lives: 5 }), W(['normal', 'normal'], H5), W(['easy'], M('l1')), W(['easy'], M('h0', 't15')),
+  Q('smallest', 10, 100), Q('streakS', 8, 500), Q('streakS', 5, 1000, M('h0')), Q('smallest', 12, 2, M('t15')),
+  Q('largest', 6, 50), Q('streakL', 5, 100), Q('streakL', 4, 500, M('h0')), Q('largest', 8, 2, M('h0')),
+  C('smallest', 8, 200), C('largest', 5, 50), C('streakS', 6, 100), C('streakL', 4, 50),
+  Q('reach', 10000, 50, { hints: 2, lives: 5 }), Q('reach', 100000, 1000, H5), Q('reach', 1000, 2, M('h0')), Q('reach', 1000, 2, M('l1')),
+  Q('reach', 1000, 2, { maxMoves: 13 }), Q('reach', 10000, 50, { maxMoves: 10 }), Q('reach', 100, 2, { maxMoves: 10 }),
+  RC(1000, 10), RC(10000, 100),
+  Q('count', 25, 2), Q('count', 15, 100, M('h0')), C('count', 10, 500),
+  Q('say', 997, 2), Q('say', 1009, 100), Q('say', 211, 2),
+  P('zero', 3, 100), P('end1', 5, 50), PS('mod4', 5, 100), D(2, 2, 100), D(4, 1, 50), D(6, 1, 50), P('pal3', 1, 100), P('emirp', 3, 2), P('emirp', 1, 100, M('h0')),
+  P('mers127', 1, 60), P('safe', 3, 20), P('sg', 3, 20), P('digp', 3, 100), P('n2p1', 1, 60), P('z1', 1, 100), PS('end7', 5, 100),
+];
+const DAILY_POOL_2 = [      // ハード（50）：CPU（つよい）くらい。数は1000〜100万、ヒントは原則なし
+  W(['hard']), W(['xhard'], H5), W(['normal', 'normal', 'normal']), W(['hard', 'hard'], H5), W(['normal'], M('l1', 'h0')), W(['hard'], M('t15')), W(['easy', 'easy', 'easy', 'easy', 'easy'], M('h0')),
+  Q('smallest', 8, 10000), Q('streakS', 6, 100000, M('h0')), Q('streakS', 4, 1000000, M('h0', 't15')), Q('smallest', 12, 1000, M('h0')),
+  Q('largest', 6, 1000), Q('streakL', 5, 1000), Q('streakL', 4, 10000, M('h0')), Q('largest', 8, 2, M('h0', 't15')),
+  C('smallest', 6, 10000), C('largest', 4, 1000), C('streakS', 5, 5000), C('streakL', 3, 10000),
+  Q('reach', 100000, 100, M('h0')), Q('reach', 1000000, 1000, { hints: 3, lives: 5 }), Q('reach', 10000, 2, M('h0')),
+  Q('reach', 1000, 2, { maxMoves: 12 }), Q('reach', 10000, 2, { maxMoves: 16 }), Q('reach', 100000, 1000, { maxMoves: 8 }),
+  RC(100000, 1000), RC(1000000, 10000), Q('reach', 1000000, 1000, M('h0', 'l1')),
+  Q('count', 30, 2, M('h0')), Q('count', 20, 1000, M('h0', 't15')), C('count', 15, 5000),
+  Q('say', 7919, 100), Q('say', 9973, 100), Q('say', 65537, 1000),
+  P('zero', 5, 1000, M('h0')), PS('end1', 4, 1000), PS('mod4', 8, 1000), D(2, 3, 1000), D(4, 1, 10000), D(6, 1, 10000), P('pal5', 1, 10000), P('emirp', 5, 100), PS('emirp', 3, 100),
+  P('mers8191', 1, 1000), P('safe', 5, 100), PS('sg', 4, 100), P('digp', 5, 1000), P('n2p1', 2, 1000), P('z1', 3, 1000), P('pal3', 3, 100),
+];
+const DAILY_POOL_3 = [];    // ベリーハード：準備中（めざすのはCPU（つよすぎ）。縛りと特殊ルールを使う予定）
+const DAILY_POOLS = [DAILY_POOL_0, DAILY_POOL_1, DAILY_POOL_2, DAILY_POOL_3].map((pool, t) => pool.map((d, i) => ({ ...d, tier: t, id: 'enhv'[t] + String(i + 1).padStart(2, '0') })));
+
+const SMALL_DEF = '「言える中で最小の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番小さいものです。例：前の数が7なら11。';
+const LARGE_DEF = '「言える中で最大の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番大きいものです。例：前の数が7なら13。';
+function dailyTexts(d){                                 // 題名と説明（日本語の文言＋差し込む値。表示するときに tr() に通す）。説明は文の並び
+  const n = d.n, WIN = ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}];
+  const TOTAL = ['合計{n}回言えば達成です。', { n }], STREAK = ['自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }];
+  switch (d.goal){
+    case 'win':      return d.cpu.length > 1 ? [['{c}人のCPU（{lv}）と同時に戦って勝とう！', { c: d.cpu.length, lvId: d.cpu[0] }], [WIN]]
+                                              : [['CPU（{lv}）と戦って勝とう！', { lvId: d.cpu[0] }], [WIN]];
+    case 'smallest': return [['言える中で最小の素数を{n}回言おう！', { n }], [[SMALL_DEF, {}], TOTAL]];
+    case 'largest':  return [['言える中で最大の素数を{n}回言おう！', { n }], [[LARGE_DEF, {}], TOTAL]];
+    case 'streakS':  return [['言える中で最小の素数を{n}回連続で言おう！', { n }], [[SMALL_DEF, {}], STREAK]];
+    case 'streakL':  return [['言える中で最大の素数を{n}回連続で言おう！', { n }], [[LARGE_DEF, {}], STREAK]];
+    case 'reach':    return d.maxMoves
+      ? [['{m}手以内に{n}を超えよう！', { m: d.maxMoves, n }], [['{n}より大きい数を言えば、その瞬間に達成です。', { n }], ['自分が言えた素数が{m}個になるまでに達成できないと、失敗です。（最短は{k}手）', { m: d.maxMoves, k: minMovesToExceed(d.start, n) }]]]
+      : [['{n}を超えよう！', { n }], [['{n}より大きい数を言えば、その瞬間に達成です。', { n }]]];
+    case 'race':     return [['先に{n}を超えた方が勝ち！', { n }], [['CPUと交互に言い、先に{n}より大きい数を言った方が勝ちです。CPUが先に言うと失敗です。', { n }]]];
+    case 'count':    return [['1ゲームで素数を{n}個言おう！', { n }], [['正しい素数を合計{n}個言えば達成です。', { n }]]];
+    case 'say':      return [['{n}を言おう！', { n }], [['{n}をちょうど言えば達成です。', { n }]]];
+    case 'pair': {
+      const ex = { 2: [11, 13], 4: [7, 11], 6: [23, 29] }[d.d], v = { d: d.d, a: ex[0], b: ex[1], n };
+      return n > 1 ? [['差が{d}の素数の2つ組を{n}回言おう！', v], [['続けて言った2つの素数の差がちょうど{d}（例：{a}と{b}）になる組を、合計{n}回つくれば達成です。間にパスやミスが入ると、数え直しです。', v]]]
+                   : [['差が{d}の素数の2つ組を言おう！', v], [['続けて言った2つの素数の差がちょうど{d}（例：{a}と{b}）になれば達成です。間にパスやミスが入ると、数え直しです。', v]]];
+    }
+    case 'pred': {
+      const info = PRED_INFO[d.pred], sg = { pk: d.pred, form: 'sg', n }, pl = { pk: d.pred, form: 'pl', n };
+      const title = d.streak ? ['{p}を{n}回連続で言おう！', pl] : n > 1 ? ['{p}を{n}個言おう！', pl] : ['{p}を言おう！', sg];
+      const goal = d.streak ? ['{p}を自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', pl] : n > 1 ? ['{p}を合計{n}個言えば達成です。', pl] : ['{p}を言えば達成です。', sg];
+      return [title, [['「{p}」とは、{d}のことです。', { pk: d.pred, form: 'q' }], ...(info[2] ? [[info[2], {}]] : []), goal]];
+    }
+  }
+  return [['', {}], []];
+}
+function dailyResolve(d){                               // お題の定義 → 遊ぶための設定と文言
+  const [title, parts] = dailyTexts(d), mods = d.mods || [], has = m => mods.includes(m), desc = parts.slice();
+  if (has('g0')) desc.push(['範囲外の数はミスになり、範囲のガイドと警告も出ません。', {}]);
+  if (has('p0')) desc.push(['パスは使えません。', {}]);
+  return { id: d.id, tier: d.tier, goal: d.goal, n: d.n || 1, pred: d.pred || null, streak: !!d.streak, d: d.d || 0, maxMoves: d.maxMoves || 0, mods,
+    mode: d.mode, cpuLv: d.cpu || [], start: d.start || '2',
+    lives: has('l1') ? 1 : (d.lives || DAILY_BASE.lives), hints: has('h0') ? 0 : (d.hints != null ? d.hints : DAILY_BASE.hints), time: has('t15') ? 15 : DAILY_BASE.time,
+    rules: { pass: !has('p0'), guide: !has('g0'), warnSmall: false, warnBig: false, smallRule: has('g0') ? 'miss' : 'skip', bigRule: has('g0') ? 'miss' : 'skip' },
+    title, desc };
 }
 function mix32(x){ x = Math.imul(x ^ (x >>> 16), 0x7feb352d); x = Math.imul(x ^ (x >>> 15), 0x846ca68b); return (x ^ (x >>> 16)) >>> 0; }
 function dailyOrder(epoch, L, tier){                    // L日ごとの周期の並び順（その周期のうち、全お題が1回ずつ出る）
@@ -595,27 +663,33 @@ function dailyIndex(dayN, L, tier){
   return a[pos];
 }
 const dayNumber = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / 86400000);        // 1970-01-01 からの日数（端末の日付をそのまま使う）
-function dailyFor(dayN, tier = 0){ const pool = DAILY_POOLS[tier]; return dailyResolve(pool[dailyIndex(dayN, pool.length, tier)], tier); }
+function dailyFor(dayN, tier = 0){ const pool = DAILY_POOLS[tier]; return pool.length ? dailyResolve(pool[dailyIndex(dayN, pool.length, tier)]) : null; }
 
 const goalInit = () => ({ count: 0, streak: 0, lastOk: null });
 const STREAK_GOALS = new Set(['streakS', 'streakL']);
+const isStreak = c => STREAK_GOALS.has(c.goal) || (c.goal === 'pred' && c.streak);
 function goalOnOk(c, st, n, prev){                      // 人間が正しい素数 n を言ったとき（prev は言う前の前の数）。達成したら true
   switch (c.goal){
     case 'smallest': if (n === nextPrimeAbove(prev)) st.count++; return st.count >= c.n;
     case 'largest':  if (n === largestPrimeBelowDouble(prev)) st.count++; return st.count >= c.n;
     case 'streakS':  st.count = st.streak = n === nextPrimeAbove(prev) ? st.streak + 1 : 0; return st.streak >= c.n;
     case 'streakL':  st.count = st.streak = n === largestPrimeBelowDouble(prev) ? st.streak + 1 : 0; return st.streak >= c.n;
-    case 'reach':    return n > BigInt(c.n);
+    case 'reach': case 'race': return n > BigInt(c.n);
     case 'count':    st.count++; return st.count >= c.n;
     case 'say':      return n === BigInt(c.n);
-    case 'pred':     if (GOAL_PRED[c.pred](n)) st.count++; return st.count >= c.n;
-    case 'twin':     { const ok = st.lastOk !== null && n - st.lastOk === 2n; st.lastOk = n; return ok; }
+    case 'pred': {
+      const ok = GOAL_PRED[c.pred](n);
+      if (c.streak){ st.count = st.streak = ok ? st.streak + 1 : 0; return st.streak >= c.n; }
+      if (ok) st.count++; return st.count >= c.n;
+    }
+    case 'pair':     { if (st.lastOk !== null && n - st.lastOk === BigInt(c.d)) st.count++; st.lastOk = n; return st.count >= c.n; }
   }
   return false;
 }
-function goalOnBreak(c, st){ st.streak = 0; st.lastOk = null; if (STREAK_GOALS.has(c.goal)) st.count = 0; }   // ミスやパスで「連続」は途切れる
+function goalDead(c, n){ return c.goal === 'say' && n > BigInt(c.n); }   // もう達成できなくなった（目標の数を飛び越した）
+function goalOnBreak(c, st){ st.streak = 0; st.lastOk = null; if (isStreak(c)) st.count = 0; }   // ミスやパスで「連続」は途切れる
 function goalProgress(c, st){                           // 進み具合 [いま, 目標]（表示しないお題は null）
-  if (['smallest', 'largest', 'streakS', 'streakL', 'count'].includes(c.goal) || (c.goal === 'pred' && c.n > 1)) return [Math.min(st.count, c.n), c.n];
+  if (['smallest', 'largest', 'streakS', 'streakL', 'count'].includes(c.goal) || ((c.goal === 'pred' || c.goal === 'pair') && (c.n > 1 || c.streak))) return [Math.min(st.count, c.n), c.n];
   return null;
 }
 // </DAILY>
@@ -730,25 +804,53 @@ const EN = {
   'ライフ{l}・ヒント{h}回・1手{t}秒':'Lives {l} · Hints {h} · {t} s per move',
   '達成！':'Challenge complete!', '残念！':'Not this time', '今回は届きませんでした。何度でも挑戦できます。':'You did not make it this time. You can try as many times as you like.',
   'デイリーチャレンジ':'Daily challenge', 'お題':'Challenge',
-  'ベルトランゲームの今日のチャレンジ（{d}）を達成！「{t}」':'I completed today\'s Bertrand Game challenge ({d})! "{t}"',
+  'ベルトランゲームの今日のチャレンジ［{k}］（{d}）を達成！「{t}」':'I completed today\'s Bertrand Game challenge [{k}] ({d})! "{t}"',
+  'ベルトランゲームの今日のチャレンジ（{d}）を全て達成！（{t}）':'I cleared all of today\'s Bertrand Game challenges ({d})! ({t})',
+  '・':', ', '達成':'Cleared', '難易度':'Level', '今日のチャレンジを全て達成しました！共有できます。':'You cleared all of today\'s challenges! You can share it.', '{t}は準備中です。':'{t} is coming soon.',
+  'イージー':'Easy', 'ノーマル':'Normal', 'ハード':'Hard', 'ベリーハード':'Very Hard',
   'CPU（{lv}）と戦って勝とう！':'Beat a CPU ({lv})!', '{c}人のCPU（{lv}）と同時に戦って勝とう！':'Beat {c} CPUs ({lv}) at the same time!',
   'ライフがなくなると脱落します。最後まで残れば勝ちです。':'You are out when your lives run out. Be the last one standing to win.',
-  'なるべく小さい素数を{n}回言おう！':'Say the smallest possible prime {n} times!', 'なるべく大きい素数を{n}回言おう！':'Say the largest possible prime {n} times!',
-  'なるべく小さい素数を{n}回連続で言おう！':'Say the smallest possible prime {n} times in a row!', 'なるべく大きい素数を{n}回連続で言おう！':'Say the largest possible prime {n} times in a row!',
-  '「なるべく小さい」は、言える範囲（前の数より大きく、2倍より小さい）で一番小さい素数のことです。例：前の数が7なら11。合計{n}回言えば達成です。':'"Smallest possible" means the smallest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 11. Say it {n} times in total to complete the challenge.',
-  '「なるべく大きい」は、言える範囲（前の数より大きく、2倍より小さい）で一番大きい素数のことです。例：前の数が7なら13。合計{n}回言えば達成です。':'"Largest possible" means the largest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 13. Say it {n} times in total to complete the challenge.',
-  '「なるべく小さい」は、言える範囲（前の数より大きく、2倍より小さい）で一番小さい素数のことです。例：前の数が7なら11。自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'"Smallest possible" means the smallest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 11. Say it {n} times in a row on your own turns to complete the challenge. Saying any other number or making a mistake resets the count.',
-  '「なるべく大きい」は、言える範囲（前の数より大きく、2倍より小さい）で一番大きい素数のことです。例：前の数が7なら13。自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'"Largest possible" means the largest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 13. Say it {n} times in a row on your own turns to complete the challenge. Saying any other number or making a mistake resets the count.',
+  '言える中で最小の素数を{n}回言おう！':'Say the smallest prime you are allowed to say, {n} times!', '言える中で最大の素数を{n}回言おう！':'Say the largest prime you are allowed to say, {n} times!',
+  '言える中で最小の素数を{n}回連続で言おう！':'Say the smallest prime you are allowed to say, {n} times in a row!', '言える中で最大の素数を{n}回連続で言おう！':'Say the largest prime you are allowed to say, {n} times in a row!',
+  '「言える中で最小の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番小さいものです。例：前の数が7なら11。':'"The smallest prime you are allowed to say" is the smallest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 11.',
+  '「言える中で最大の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番大きいものです。例：前の数が7なら13。':'"The largest prime you are allowed to say" is the largest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 13.',
+  '合計{n}回言えば達成です。':'Say it {n} times in total to complete the challenge.',
+  '自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'Say it {n} times in a row on your own turns to complete the challenge. Saying a different number or making a mistake resets the count.',
   '{n}を超えよう！':'Go beyond {n}!', '{n}より大きい数を言えば、その瞬間に達成です。':'Say a number greater than {n} to complete the challenge instantly.',
+  '{m}手以内に{n}を超えよう！':'Go beyond {n} within {m} moves!',
+  '自分が言えた素数が{m}個になるまでに達成できないと、失敗です。（最短は{k}手）':'If you have not made it by the time you have said {m} primes, the challenge fails. (The fastest way takes {k} moves.)',
+  '先に{n}を超えた方が勝ち！':'Be the first to go beyond {n}!',
+  'CPUと交互に言い、先に{n}より大きい数を言った方が勝ちです。CPUが先に言うと失敗です。':'You and the CPU take turns. Whoever first says a number greater than {n} wins. If the CPU gets there first, you fail.',
   '1ゲームで素数を{n}個言おう！':'Say {n} primes in one game!', '正しい素数を合計{n}個言えば達成です。':'Say {n} correct primes in total to complete the challenge.',
   '{n}を言おう！':'Say {n}!', '{n}をちょうど言えば達成です。':'Say exactly {n} to complete the challenge.',
-  '差が2の素数の2つ組を言おう！':'Say a pair of primes that differ by 2!', '続けて言った2つの素数の差がちょうど2（例：11と13）になれば達成です。間にパスやミスが入ると、数え直しです。':'Complete the challenge when two primes you say in a row differ by exactly 2 (e.g. 11 and 13). A pass or a mistake in between resets it.',
-  '0を含む素数を言おう！':'Say a prime containing the digit 0!', '数字の0を含む素数（例：101、307）を言えば達成です。':'Say a prime that contains the digit 0 (e.g. 101, 307) to complete the challenge.',
-  '末尾が1の素数を{n}個言おう！':'Say {n} primes ending in 1!', '一の位が1の素数（例：11、31、41）を、合計{n}個言えば達成です。':'Say {n} primes whose last digit is 1 (e.g. 11, 31, 41) in total to complete the challenge.',
-  '4n+1型の素数を{n}個言おう！':'Say {n} primes of the form 4n+1!', '4で割ると1余る素数（例：5、13、17）を、合計{n}個言えば達成です。':'Say {n} primes that leave remainder 1 when divided by 4 (e.g. 5, 13, 17) in total to complete the challenge.',
-  '回文素数を言おう！':'Say a palindromic prime!', '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）を言えば達成です。':'Say a prime with 2 or more digits that reads the same forwards and backwards (e.g. 11, 101, 131) to complete the challenge.',
-  'エマープを言おう！':'Say an emirp!', '逆から読むと別の素数になる素数（例：13は31、17は71）を言えば達成です。前後が同じ数（回文）は含みません。':'Say a prime that becomes a different prime when its digits are reversed (e.g. 13 and 31, 17 and 71). Palindromes do not count.',
-  'メルセンヌ素数を言おう！':'Say a Mersenne prime!', '2のべき乗より1小さい素数（例：31、127、8191）を言えば達成です。31以上です。':'Say a prime that is one less than a power of 2 (e.g. 31, 127, 8191). It must be 31 or more.',
+  '差が{d}の素数の2つ組を言おう！':'Say a pair of primes that differ by {d}!',
+  '続けて言った2つの素数の差がちょうど{d}（例：{a}と{b}）になれば達成です。間にパスやミスが入ると、数え直しです。':'Complete the challenge when two primes you say in a row differ by exactly {d} (e.g. {a} and {b}). A pass or a mistake in between resets it.',
+  '差が{d}の素数の2つ組を{n}回言おう！':'Say a pair of primes that differ by {d}, {n} times!',
+  '続けて言った2つの素数の差がちょうど{d}（例：{a}と{b}）になる組を、合計{n}回つくれば達成です。間にパスやミスが入ると、数え直しです。':'Make {n} pairs in total, where two primes you say in a row differ by exactly {d} (e.g. {a} and {b}). A pass or a mistake in between breaks the pair.',
+  '{p}を言おう！':'Say {p}!', '{p}を{n}個言おう！':'Say {n} {p}!', '{p}を{n}回連続で言おう！':'Say {n} {p} in a row!',
+  '「{p}」とは、{d}のことです。':'"{p}" means {d}.', '{p}を言えば達成です。':'Say {p} to complete the challenge.', '{p}を合計{n}個言えば達成です。':'Say {n} {p} in total to complete the challenge.',
+  '{p}を自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'Say {n} {p} in a row on your own turns to complete the challenge. Saying a different number or making a mistake resets the count.',
+  '範囲外の数はミスになり、範囲のガイドと警告も出ません。':'Numbers out of range count as mistakes, and there is no range guide or warning.', 'パスは使えません。':'Passing is not allowed.',
+  // 条件の呼び名・説明（英語の呼び名は a/an・複数形の前の形）
+  '0を含む素数':'prime containing 0', '末尾が1の素数':'prime ending in 1', '末尾が7の素数':'prime ending in 7', '4n+1型の素数':'prime of the form 4n+1',
+  '回文素数':'palindromic prime', '3桁以上の回文素数':'palindromic prime with 3+ digits', '5桁以上の回文素数':'palindromic prime with 5+ digits', 'エマープ':'emirp',
+  'メルセンヌ素数':'Mersenne prime', '127以上のメルセンヌ素数':'Mersenne prime of 127 or more', '8191以上のメルセンヌ素数':'Mersenne prime of 8191 or more',
+  '安全素数':'safe prime', 'ソフィー・ジェルマン素数':'Sophie Germain prime', '全桁が素数の素数':'prime made only of the digits 2, 3, 5 and 7', 'n²+1型の素数':'prime of the form n²+1', '0を含み末尾が1の素数':'prime containing 0 and ending in 1',
+  '数字の0を含む素数（例：101、307）':'a prime that contains the digit 0 (e.g. 101, 307)', '一の位が1の素数（例：11、31、41）':'a prime whose last digit is 1 (e.g. 11, 31, 41)',
+  '一の位が7の素数（例：7、17、37）':'a prime whose last digit is 7 (e.g. 7, 17, 37)', '4で割ると1余る素数（例：5、13、17）':'a prime that leaves remainder 1 when divided by 4 (e.g. 5, 13, 17)',
+  '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）':'a prime with 2 or more digits that reads the same forwards and backwards (e.g. 11, 101, 131)',
+  '前から読んでも後ろから読んでも同じになる、3桁以上の素数（例：101、131、151）':'a prime with 3 or more digits that reads the same forwards and backwards (e.g. 101, 131, 151)',
+  '前から読んでも後ろから読んでも同じになる、5桁以上の素数（例：10301、10501）':'a prime with 5 or more digits that reads the same forwards and backwards (e.g. 10301, 10501)',
+  '逆から読むと別の素数になる素数（例：13は31、17は71）':'a prime that becomes a different prime when its digits are reversed (e.g. 13 and 31, 17 and 71)',
+  '2のべき乗より1小さい素数（例：31、127、8191）':'a prime that is one less than a power of 2 (e.g. 31, 127, 8191)',
+  '2のべき乗より1小さい素数（例：127、8191、131071）':'a prime that is one less than a power of 2 (e.g. 127, 8191, 131071)',
+  '2のべき乗より1小さい素数（例：8191、131071、524287）':'a prime that is one less than a power of 2 (e.g. 8191, 131071, 524287)',
+  '2q+1の形（qも素数）で表せる素数（例：23＝2×11+1、47、59）':'a prime of the form 2q+1 where q is also prime (e.g. 23 = 2×11+1, 47, 59)',
+  '2倍して1を足した数も素数になる素数（例：23は47も素数、29、41）':'a prime p for which 2p+1 is also prime (e.g. 23, since 47 is prime; 29, 41)',
+  '2桁以上で、すべての桁が2・3・5・7のどれかである素数（例：23、37、223、227）':'a prime with 2 or more digits, every digit being 2, 3, 5 or 7 (e.g. 23, 37, 223, 227)',
+  'ある整数の2乗に1を足した形の素数（例：5＝2²+1、17、37、101）':'a prime that is a perfect square plus 1 (e.g. 5 = 2²+1, 17, 37, 101)',
+  '数字の0を含み、一の位が1の素数（例：101、401、601）':'a prime that contains the digit 0 and ends in 1 (e.g. 101, 401, 601)',
+  '前後が同じ数（回文）は含みません。':'Palindromes do not count.', '31以上です。':'It must be 31 or more.', '5以上です。':'It must be 5 or more.',
   // ---- 統計・履歴 ----
   '日別（7日）':'Daily (7 days)', '週別（8週）':'Weekly (8 weeks)', '履歴':'History', '期間':'Period', '回数':'Games',
   '成功<br>手数':'Successful<br>moves', '最高<br>到達点':'Best<br>reach', '最多手数<br>（1人）':'Most moves<br>(solo)',
@@ -765,7 +867,7 @@ const EN = {
   'XやBlueskyのボタンは、カード画像をコピーしてから投稿画面を開きます。投稿欄に貼り付けてください。「端末の共有メニュー」なら、画像と文面をまとめて渡せます。画像を長押しで保存もできます。':'The X and Bluesky buttons copy the card image and then open the post screen: paste it into the post box. "Share via device" passes the image and text together. You can also press and hold the image to save it.',
   '画像をコピー':'Copy image', 'カード画像をコピーしました。投稿欄に貼り付けてください。':'Card image copied. Paste it into the post box.', 'カード画像をコピーできませんでした。「画像を保存」で保存して、添付してください。':'Could not copy the card image. Use "Save image" and attach it.',
   '端末の共有メニュー':'Share via device', '画像を保存':'Save image', '文面をコピー':'Copy text', '保存できませんでした':'Could not save', 'コピーしました':'Copied', 'コピーできませんでした':'Could not copy',
-  '共有されるのは、上の文面とカード画像だけです（名前は含まれません。カードにはモード・制限時間・ライフ数が載ります）。':'Only the text above and the card image are shared (your name is not included; the card shows the mode, time limit and number of lives).',
+  '共有されるのは、上の文面とカード画像だけです（名前は含まれません）。':'Only the text above and the card image are shared (your name is not included).',
   '到達点':'Reach', '手数':'Moves', 'モード':'Mode', '制限時間':'Time limit', 'ベスト到達点':'Best reach', 'ベスト手数':'Best moves', '記録':'Records', 'これまでのベスト':'All-time best',
   '手':plural('move', 'moves'),
   'ベルトランゲームの1人で練習で {m}手、{r} までつなげました！':v => `I chained ${v.m} ${Number(v.m) === 1 ? 'move' : 'moves'}, reaching ${v.r}, in Bertrand Game (solo practice)!`,
@@ -1140,7 +1242,7 @@ function makeCard(info){                                 // info: { reach, moves
   x.fillStyle = '#6e6e73'; x.font = `600 34px ${CARD_FONT}`; x.fillText(info.rcap, 70, 100); x.fillText(info.mcap, 790, 100);
   x.fillStyle = '#1d1d1f';
   fit(info.reach, `700 $px ${CARD_MONO}`, 150, 640, 50); x.fillText(info.reach, 70, 250);
-  const ms = String(info.moves), unit = info.moves === '―' ? '' : tr('手', { n: ms0(info.moves) });
+  const ms = String(info.moves), unit = info.unit !== undefined ? info.unit : info.moves === '―' ? '' : tr('手', { n: ms0(info.moves) });
   x.fillStyle = '#1d1d1f'; fit(ms, `700 $px ${CARD_MONO}`, 150, 260, 60); const mw = x.measureText(ms).width; x.fillText(ms, 790, 250);
   if (unit){ x.fillStyle = '#6e6e73'; x.font = `600 44px ${CARD_FONT}`; x.fillText(unit, 790 + mw + 12, 250); }
   x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); x.moveTo(750, 70); x.lineTo(750, 290); x.moveTo(70, 340); x.lineTo(W - 70, 340); x.stroke();
@@ -1148,7 +1250,7 @@ function makeCard(info){                                 // info: { reach, moves
   const cols = info.lower.length === 3 ? [70, 640, 930] : [70, 640, 930], widths = [540, 260, 200];
   info.lower.forEach(([cap, val], i) => {
     x.fillStyle = '#6e6e73'; x.font = `600 28px ${CARD_FONT}`; x.fillText(cap, cols[i], 400);
-    x.fillStyle = '#1d1d1f'; fit(val, `700 $px ${CARD_FONT}`, 44, widths[i], 24); x.fillText(val, cols[i], 458);
+    x.fillStyle = '#1d1d1f'; fit(val, `700 $px ${CARD_FONT}`, 44, widths[i], 24); let vv = val; while (vv.length > 2 && x.measureText(vv).width > widths[i]) vv = vv.slice(0, -2) + '…'; x.fillText(vv, cols[i], 458);
   });
   // 一番下：ロゴ（ゲームアイコン）とゲーム名
   x.textAlign = 'left'; x.fillStyle = '#1f5fa8'; x.font = `700 52px ${CARD_FONT}`;
@@ -1190,7 +1292,7 @@ function openShare(text, info){
       ${links.map(([n, h], i) => `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer"${png && i !== 1 ? ' data-img="1"' : ''}>${n}</a>`).join('')}
       <button id="sh-copy">${tr('文面をコピー')}</button>
     </div>
-    <p style="font-size:12px;color:var(--mut);margin-top:10px">${tr('共有されるのは、上の文面とカード画像だけです（名前は含まれません。カードにはモード・制限時間・ライフ数が載ります）。')}</p>
+    <p style="font-size:12px;color:var(--mut);margin-top:10px">${tr('共有されるのは、上の文面とカード画像だけです（名前は含まれません）。')}</p>
     <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => {
     box.querySelector('#sh-close').addEventListener('click', closeSheet);
     const nat = box.querySelector('#sh-native');
@@ -1252,31 +1354,56 @@ function chRecord(c, ok, moves){                       // 日付ごと・段階�
   const keys = Object.keys(all).sort(); while (keys.length > 120) delete all[keys.shift()];
   store.set(KEY_D, JSON.stringify(all)); return t;
 }
-function todaysChallenge(){
-  const t = new Date(), y = t.getFullYear(), m = t.getMonth() + 1, d = t.getDate();
-  return { ...dailyFor(dayNumber(y, m, d), 0), dateKey: `${y}-${pad2(m)}-${pad2(d)}`, dateLabel: `${m}/${d}` };
+const todayInfo = () => { const t = new Date(), y = t.getFullYear(), m = t.getMonth() + 1, d = t.getDate(); return { dayN: dayNumber(y, m, d), dateKey: `${y}-${pad2(m)}-${pad2(d)}`, dateLabel: `${m}/${d}` }; };
+function todaysChallenge(tier){ const t = todayInfo(), c = dailyFor(t.dayN, tier); return c && { ...c, dateKey: t.dateKey, dateLabel: t.dateLabel }; }
+const readyTiers = () => DAILY_POOLS.map((q, i) => q.length ? i : -1).filter(i => i >= 0);    // お題がある段階
+const tierDone = (key, tier) => !!((loadDaily()[key] || {})[tier] || {}).ok;
+function predName(pk, form){                            // 条件の呼び名（英語では a/an と複数形をつける）
+  const base = tr(PRED_INFO[pk][0]);
+  if (S.lang !== 'en' || form === 'q') return base;
+  if (form === 'pl') return /\bprime\b/.test(base) ? base.replace(/\bprime\b/, 'primes') : base + 's';
+  return (/^[aeiou]/i.test(base) ? 'an ' : 'a ') + base;
 }
-function chVars(c, v){ const o = { ...v }; if (o.lvId) o.lv = lvn(o.lvId); if (c.goal === 'reach' || c.goal === 'say') o.n = fmtGroup(String(o.n)); return o; }
+function chVars(c, v){
+  const o = { ...v }; if (o.lvId) o.lv = lvn(o.lvId);
+  if (['reach', 'say', 'race'].includes(c.goal) && o.n !== undefined) o.n = fmtGroup(String(o.n));
+  if (o.pk){ o.p = predName(o.pk, o.form); o.d = tr(PRED_INFO[o.pk][1]); }
+  return o;
+}
 const chTitle = c => tr(c.title[0], chVars(c, c.title[1])) + (c.start !== '2' ? tr('（最初の数：{s}）', { s: fmtGroup(c.start) }) : '');
-const chDesc = c => tr(c.desc[0], chVars(c, c.desc[1]));
+const chDescList = c => c.desc.map(([k, v]) => tr(k, chVars(c, v)));
+const chDescHTML = c => chDescList(c).map(t => `<p>${esc(t)}</p>`).join('');
 const chSettings = c => tr('ライフ{l}・ヒント{h}回・1手{t}秒', { l: c.lives, h: c.hints, t: c.time });
-function renderDaily(){                                 // ホームのカレンダーボタン：今日のチャレンジが未達成なら青い点を出す
-  const c = todaysChallenge(), done = !!((loadDaily()[c.dateKey] || {})[c.tier] || {}).ok;
-  $('#cal-dot').classList.toggle('hidden', done);
+const tierName = t => tr(DAILY_TIER_NAMES[t]);
+function renderDaily(){                                 // ホームのカレンダーボタン：今日のお題に未達成の段階があれば青い点を出す
+  const key = todayInfo().dateKey;
+  $('#cal-dot').classList.toggle('hidden', readyTiers().every(t => tierDone(key, t)));
 }
-function openDaily(){                                   // 今日のチャレンジの画面
-  const c = todaysChallenge(), done = !!((loadDaily()[c.dateKey] || {})[c.tier] || {}).ok;
-  openSheet(`<div class="dsheet"><div class="dtop"><span class="dtag">${tr('今日のチャレンジ')}</span><span>${esc(c.dateLabel)}</span>${done ? `<span class="ddone">${tr('達成 ✓')}</span>` : ''}</div>
-    <h3>${esc(chTitle(c))}</h3><p>${esc(chDesc(c))}</p><p class="muted">${esc(chSettings(c))}</p></div>
-    <div class="btns"><button id="sh-close">${tr('閉じる')}</button><button class="pri" id="dl-go">${tr('挑戦')}</button></div>`, box => {
+function openDaily(tier){                                // 今日のチャレンジの画面（段階ごとのタブ）
+  const info = todayInfo(), ready = readyTiers(), all = ready.every(t => tierDone(info.dateKey, t));
+  if (typeof tier !== 'number') tier = ready.find(t => !tierDone(info.dateKey, t)) ?? 0;
+  const c = todaysChallenge(tier), done = tierDone(info.dateKey, tier);
+  const tabs = DAILY_TIER_NAMES.map((nm, i) => `<button class="dtab${i === tier ? ' on' : ''}" data-t="${i}">${esc(tr(nm))}${tierDone(info.dateKey, i) ? ' ✓' : ''}</button>`).join('');
+  const body = c ? `<h3>${esc(chTitle(c))}</h3>${chDescHTML(c)}<p class="muted">${esc(chSettings(c))}</p>` : `<h3>${esc(tr('{t}は準備中です。', { t: tr(DAILY_TIER_NAMES[tier]) }))}</h3>`;
+  openSheet(`<div class="dsheet"><div class="dtop"><span class="dtag">${tr('今日のチャレンジ')}</span><span>${esc(info.dateLabel)}</span>${done ? `<span class="ddone">${tr('達成 ✓')}</span>` : ''}</div>
+    <div class="dtabs">${tabs}</div>${body}${all ? `<p class="dall">${tr('今日のチャレンジを全て達成しました！共有できます。')}</p>` : ''}</div>
+    <div class="btns"><button id="sh-close">${tr('閉じる')}</button>${all ? `<button id="dl-share">${tr('共有')}</button>` : ''}${c ? `<button class="pri" id="dl-go">${tr('挑戦')}</button>` : ''}</div>`, box => {
     box.querySelector('#sh-close').addEventListener('click', closeSheet);
-    box.querySelector('#dl-go').addEventListener('click', () => { closeSheet(); chStart(c); });
+    box.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => openDaily(Number(b.dataset.t))));
+    if (c) box.querySelector('#dl-go').addEventListener('click', () => { closeSheet(); chStart(c); });
+    if (all) box.querySelector('#dl-share').addEventListener('click', () => { closeSheet(); shareAllClear(info, ready); });
   });
+}
+function shareAllClear(info, ready){                    // 今日のお題を全部達成した日の共有
+  const rec = loadDaily()[info.dateKey] || {}, names = ready.map(tierName).join(tr('・'));
+  openShare(tr('ベルトランゲームの今日のチャレンジ（{d}）を全て達成！（{t}）', { d: info.dateLabel, t: names }), {
+    rcap: tr('デイリーチャレンジ'), mcap: tr('達成'), reach: info.dateLabel, moves: `${ready.length}/${ready.length}`, unit: '',
+    lower: ready.slice(0, 3).map(t => [tierName(t), tr('{n} 手', { n: (rec[t] || {}).moves || '―' })]) });
 }
 function chStart(c){                                    // お題の設定を重ねて始める（普段の設定は S_SAVED に取っておき、終わったら戻す）
   if (CH) chExit();
   CH = c; S_SAVED = S;
-  S = Object.assign({}, S_SAVED, DAILY_BASE, {
+  S = Object.assign({}, S_SAVED, DAILY_BASE, c.rules, {
     mode: c.mode, cpuN: Math.max(1, c.cpuLv.length), cpuLv: Array.from({ length: 8 }, (_, i) => c.cpuLv[i] || 'normal'),
     hand: Array(9).fill(0), start: c.start, lives: c.lives, hints: c.hints, time: c.time, afterOut: 'keep', pause: false });
   startGame();
@@ -1294,7 +1421,7 @@ function renderGoal(){
 }
 function openGoalInfo(){
   if (!CH) return;
-  openSheet(`<h3>${esc(chTitle(CH))}</h3><p>${esc(chDesc(CH))}</p><p class="muted">${esc(chSettings(CH))}</p>
+  openSheet(`<h3>${esc(chTitle(CH))}</h3>${chDescHTML(CH)}<p class="muted">${esc(chSettings(CH))}</p>
     <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => box.querySelector('#sh-close').addEventListener('click', closeSheet));
 }
 function finishChallenge(ok){
@@ -1304,20 +1431,20 @@ function finishChallenge(ok){
   chRecord(c, ok, moves);
   let html;
   if (ok){
-    html = `<h3>${tr('達成！')}</h3><p class="chtitle">${esc(title)}</p><div class="big num">${tr('{n} 手', { n: moves })}</div>`;
-    g.shareText = tr('ベルトランゲームの今日のチャレンジ（{d}）を達成！「{t}」', { d: c.dateLabel, t: title });
+    html = `<h3>${tr('達成！')}</h3><p class="muted">${esc(tierName(c.tier))}</p><p class="chtitle">${esc(title)}</p><div class="big num">${tr('{n} 手', { n: moves })}</div>`;
+    g.shareText = tr('ベルトランゲームの今日のチャレンジ［{k}］（{d}）を達成！「{t}」', { k: tierName(c.tier), d: c.dateLabel, t: title });
     g.shareInfo = { rcap: tr('デイリーチャレンジ'), mcap: tr('手数'), reach: c.dateLabel, moves: String(moves),
-      lower: [[tr('お題'), title], [tr('制限時間'), c.time ? tr('{n}秒', { n: c.time }) : tr('制限なし')], [tr('ライフ'), String(c.lives)]] };
+      lower: [[tr('お題'), title], [tr('難易度'), tierName(c.tier)], [tr('ライフ'), String(c.lives)]] };
     html += `<div class="btns"><button id="r-menu">${tr('メニューへ')}</button><button id="r-share">${tr('共有')}</button><button class="pri" id="r-again">${tr('もう一度')}</button></div>`;
   } else {
-    html = `<h3>${tr('残念！')}</h3><p class="chtitle">${esc(title)}</p><p class="muted">${tr('今回は届きませんでした。何度でも挑戦できます。')}</p>
+    html = `<h3>${tr('残念！')}</h3><p class="muted">${esc(tierName(c.tier))}</p><p class="chtitle">${esc(title)}</p><p class="muted">${tr('今回は届きませんでした。何度でも挑戦できます。')}</p>
       <div class="btns"><button id="r-menu">${tr('メニューへ')}</button><button class="pri" id="r-again">${tr('もう一度')}</button></div>`;
   }
   $('#modal').innerHTML = html; $('#overlay').classList.remove('hidden');
   $('#r-menu').onclick = backToSetup; $('#r-again').onclick = startGame;
   if (ok){ $('#r-share').onclick = () => openShare(g.shareText, g.shareInfo); SE.win(); }
 }
-$('#btn-cal').addEventListener('click', openDaily);
+$('#btn-cal').addEventListener('click', () => openDaily());
 $('#goalbar').addEventListener('click', openGoalInfo);
 
 /* ================= ゲーム ================= */
@@ -1455,7 +1582,11 @@ function success(n){
   }
   g.last = {kind:'ok', name:p.name, n, note:notes.join(tr(' ／ '))};
   SE.ok();
-  if (g.ch && !p.cpu && goalOnOk(CH, g.ch.st, n, prev0)) return finishChallenge(true);     // 目標を満たした瞬間に成功で終了
+  if (g.ch && !p.cpu){
+    if (goalOnOk(CH, g.ch.st, n, prev0)) return finishChallenge(true);                      // 目標を満たした瞬間に成功で終了
+    if (goalDead(CH, n) || (CH.maxMoves && p.moves >= CH.maxMoves)) return finishChallenge(false);   // もう達成できない（目標を飛び越した・手数が尽きた）
+  }
+  if (g.ch && p.cpu && CH.goal === 'race' && n > BigInt(CH.n)) return finishChallenge(false);        // 競走：CPUが先に超えた
   g.cur = nextAlive(g.cur); beginTurn(false);
 }
 
@@ -1670,7 +1801,7 @@ function renderHist(){
 }
 
 window.__game = { get G(){ return G; }, get S(){ return S; },
-  daily(id, dayOffset = 0){ const d = DAILY_POOL_0.find(x => x.id === id); const c = { ...dailyResolve(d, 0), dateKey: 'test', dateLabel: '12/18' }; chStart(c); } };   // テスト用
+  daily(id){ const d = DAILY_POOLS.flat().find(x => x.id === id); const c = { ...dailyResolve(d), dateKey: 'test', dateLabel: '12/18' }; chStart(c); } };   // テスト用
 captureStatic(); applyLang();
 renderSetup();
 })();
