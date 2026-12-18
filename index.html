@@ -661,7 +661,7 @@ const DAILY_POOL_1 = [      // ノーマル（50）：CPU（ふつう）くら�
 const DAILY_POOL_2 = [      // ハード（50）：CPU（つよい）くらい。数は1000〜100万、ヒントは原則なし
   W(['hard']), W(['xhard'], H5), W(['normal', 'normal', 'normal']), W(['hard', 'hard'], H5), W(['normal'], M('l1', 'h0')), W(['hard'], M('t15')), W(['easy', 'easy', 'easy', 'easy', 'easy'], M('h0')),
   Q('smallest', 8, 10000), Q('streakS', 6, 100000, M('h0')), Q('streakS', 4, 1000000, M('h0', 't15')), Q('smallest', 12, 1000, M('h0')),
-  Q('largest', 6, 1000), Q('streakL', 5, 1000), Q('streakL', 4, 10000, M('h0')), Q('largest', 8, 30, M('h0', 't15')),
+  Q('largest', 6, 1000), Q('streakL', 5, 1000), Q('streakL', 4, 10000, M('h0')), Q('largest', 8, 70, M('h0', 't15')),
   C('smallest', 6, 10000), C('largest', 4, 1000), C('streakS', 5, 5000), C('streakL', 4, 10000),
   Q('reach', 100000, 100, M('h0')), Q('reach', 1000000, 1000, { hints: 3, lives: 5 }), Q('reach', 10000, 2, M('h0')),
   Q('reach', 1000, 2, { slack: 1 }), Q('reach', 10000, 2, { slack: 1 }), Q('reach', 100000, 1000, { slack: 1 }),
@@ -696,10 +696,10 @@ const SMALL_DEF = '「言える中で最小の素数」は、言える範囲（�
 const LARGE_DEF = '「言える中で最大の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番大きいものです。例：前の数が7なら13。';
 const SMALL_DEF_R = '「言える中で最小の素数」は、言える範囲の素数のうち、一番小さいものです。', LARGE_DEF_R = '「言える中で最大の素数」は、言える範囲の素数のうち、一番大きいものです。';             // 範囲が変わるルール用
 const SMALL_DEF_D = '「言える中で最小の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番小さいものです。', LARGE_DEF_D = '「言える中で最大の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番大きいものです。';   // 2pルール用
-const BAND_DEF_S = '「小さめの素数」は、言える範囲のうち小さい方から{p}%にある素数のことです。（例：前の数が{pv}なら、{a}〜{b}）';
-const BAND_DEF_L = '「大きめの素数」は、言える範囲のうち大きい方から{p}%にある素数のことです。（例：前の数が{pv}なら、{a}〜{b}）';
-const BAND_DEF_SD = '「小さめの数」は、言える範囲のうち小さい方から{p}%にある、正解になる数のことです。（例：前の数が{pv}なら、{a}〜{b}）';
-const BAND_DEF_LD = '「大きめの数」は、言える範囲のうち大きい方から{p}%にある、正解になる数のことです。（例：前の数が{pv}なら、{a}〜{b}）';
+const BAND_DEF_S = '「小さめの素数」とは、言える素数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）';
+const BAND_DEF_L = '「大きめの素数」とは、言える素数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）';
+const BAND_DEF_SD = '「小さめの数」とは、言える数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）';
+const BAND_DEF_LD = '「大きめの数」とは、言える数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）';
 function dailyTexts(d){                                 // 題名と説明（日本語の文言＋差し込む値。表示するときに tr() に通す）。説明は文の並び
   const n = d.n, WIN = ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}];
   const TOTAL = ['合計{n}回言えば達成です。', { n }], STREAK = ['自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }];
@@ -710,7 +710,7 @@ function dailyTexts(d){                                 // 題名と説明（日
       const small = d.goal === 'smallest' || d.goal === 'streakS', streak = d.goal.startsWith('streak');
       const R = { ...RULE_NORMAL, ...(d.rule || {}) }, dbl = R.m > 1;
       if (d.band){                                      // 大きめ／小さめ
-        const [za, zb] = bandZone(R, 100n, small ? 'S' : 'L', d.band), v = { n, p: d.band / 10, pv: 100, a: String(za), b: String(zb) };
+        const [za, zb] = bandZone(R, 100n, small ? 'S' : 'L', d.band), v = { n, x: bandMultStr(R, small ? 'S' : 'L', d.band), pv: 100, a: String(za), b: String(zb) };
         const tt = { smallest: ['小さめの素数を{n}回言おう！', '小さめの数を{n}回言おう！'], largest: ['大きめの素数を{n}回言おう！', '大きめの数を{n}回言おう！'],
           streakS: ['小さめの素数を{n}回連続で言おう！', '小さめの数を{n}回連続で言おう！'], streakL: ['大きめの素数を{n}回連続で言おう！', '大きめの数を{n}回連続で言おう！'] };
         const df = small ? (dbl ? BAND_DEF_SD : BAND_DEF_S) : (dbl ? BAND_DEF_LD : BAND_DEF_L);
@@ -908,13 +908,19 @@ function primeTags(n){
   return tags;
 }
 
-/* ---- 大きめ／小さめ：言える範囲の大きい方（小さい方）から何‰までを「大きめ（小さめ）」とするか。段階が上がるほど狭い。
+/* ---- 大きめ／小さめ：言える範囲（前の数の何倍から何倍まで）の、大きい方（小さい方）から何‰までを「大きめ（小さめ）」とするか。段階が上がるほど狭い。
+   ふつうのルールなら 小さめ＝前の数の1.6／1.4／1.2／1.1倍以下、大きめ＝1.4／1.6／1.8／1.9倍以上（イージー／ノーマル／ハード／ベリーハード）。
    幅の中に素数がない前の数は、小さい数にだけある（ふつうのルールでは ノーマル7以下・ハード23以下・ベリーハード114以下）。お題の最初の数をそれより大きくして、起こらないようにする（テストで全お題を確かめる）。
    万一起きたときの安全策として、言える中で一番大きい（小さい）素数を当てはまることにしてある（説明には書かない）。特殊ルールの範囲にもそのまま使える ---- */
 const BAND_P = [600, 400, 200, 100];
-function bandZone(R, prev, side, p){                    // 言える範囲のうち「小さめ（S）／大きめ（L）」にあたる [from, to]
-  const lo = ruleLo(R, prev), hi = ruleHi(R, prev), w = (hi - lo + 1n) * BigInt(p) / 1000n;
-  return side === 'S' ? [lo, lo + w] : [hi - w, hi];
+function bandMult(R, side, p){                          // 小さめ（S）は「前の数の x 倍以下」、大きめ（L）は「前の数の x 倍以上」の x を [分子, 分母] で。範囲の倍率 lo〜hi のうち、小さい方（大きい方）から p‰まで
+  const l0 = BigInt(R.lo[0]), l1 = BigInt(R.lo[1]), h0 = BigInt(R.hi[0]), h1 = BigInt(R.hi[1]), P = BigInt(p), d = h0 * l1 - l0 * h1, D = l1 * h1 * 1000n;
+  return side === 'S' ? [l0 * h1 * 1000n + P * d, D] : [h0 * l1 * 1000n - P * d, D];
+}
+const bandMultStr = (R, side, p) => { const [a, b] = bandMult(R, side, p); return String(+(Number(a) / Number(b)).toFixed(3)); };   // 表示用（1.6、1.26 など。ふつうは有限の小数）
+function bandZone(R, prev, side, p){                    // 言える範囲のうち「小さめ（S）／大きめ（L）」にあたる [from, to]（前の数の倍率で決める。空なら from > to）
+  const lo = ruleLo(R, prev), hi = ruleHi(R, prev), [a, b] = bandMult(R, side, p);
+  return side === 'S' ? [lo, prev * a / b] : [(prev * a + b - 1n) / b, hi];
 }
 function bandOk(c, R, n, prev, side){                   // n（言える素数）が小さめ／大きめか
   const [a, b] = bandZone(R, prev, side, c.band);
@@ -1095,8 +1101,11 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
-  '小さめの範囲：{a} 〜 {b}':'Aim for (small): {a} – {b}',
-  '大きめの範囲：{a} 〜 {b}':'Aim for (large): {a} – {b}',
+  '小さめ（{x}倍まで）：{a} 〜 {b}':'Smallish (up to {x}×): {a} – {b}', '大きめ（{x}倍から）：{a} 〜 {b}':'Largish (from {x}×): {a} – {b}',
+  '「小さめの素数」とは、言える素数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）':'A "smallish prime" is an allowed prime up to {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
+  '「大きめの素数」とは、言える素数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）':'A "largish prime" is an allowed prime at least {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
+  '「小さめの数」とは、言える数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）':'A "smallish number" is an allowed number up to {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
+  '「大きめの数」とは、言える数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）':'A "largish number" is an allowed number at least {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
   'ここまで進んでもうまくいかないときは、やり直したほうが早いかもしれません。何度でも挑戦できます。':'If it isn\'t going well by now, restarting may be quicker. You can try as many times as you like.',
   '小さめの素数を{n}回言おう！':'Say a smallish prime {n} times!',
   '小さめの数を{n}回言おう！':'Say a smallish number {n} times!',
@@ -1106,10 +1115,6 @@ const EN = {
   '小さめの数を{n}回連続で言おう！':'Say a smallish number {n} times in a row!',
   '大きめの素数を{n}回連続で言おう！':'Say a largish prime {n} times in a row!',
   '大きめの数を{n}回連続で言おう！':'Say a largish number {n} times in a row!',
-  '「小さめの素数」は、言える範囲のうち小さい方から{p}%にある素数のことです。（例：前の数が{pv}なら、{a}〜{b}）':'A "smallish prime" is a prime in the smallest {p}% of the allowed range. (Example: if the previous number is {pv}: {a}–{b}.)',
-  '「大きめの素数」は、言える範囲のうち大きい方から{p}%にある素数のことです。（例：前の数が{pv}なら、{a}〜{b}）':'A "largish prime" is a prime in the largest {p}% of the allowed range. (Example: if the previous number is {pv}: {a}–{b}.)',
-  '「小さめの数」は、言える範囲のうち小さい方から{p}%にある、正解になる数のことです。（例：前の数が{pv}なら、{a}〜{b}）':'A "smallish number" is a correct number in the smallest {p}% of the allowed range. (Example: if the previous number is {pv}: {a}–{b}.)',
-  '「大きめの数」は、言える範囲のうち大きい方から{p}%にある、正解になる数のことです。（例：前の数が{pv}なら、{a}〜{b}）':'A "largish number" is a correct number in the largest {p}% of the allowed range. (Example: if the previous number is {pv}: {a}–{b}.)',
   'ご意見・不具合を送る':'Send feedback / report a bug',
   'ご意見・不具合':'Feedback & bug reports',
   '感想や不具合の報告を送れます（外部のフォームが開きます）':'Send your thoughts or report a bug (opens an external form)',
@@ -2388,7 +2393,7 @@ function renderPrev(){
   $('#guide').innerHTML = S.guide ? tr('範囲：{a} 〜 {b}', { a: fmtGroupHTML(ruleLo(G.rule, G.prev)), b: fmtGroupHTML(ruleHi(G.rule, G.prev)) }) : '';
   const aim = $('#aim'), c = G.ch && CH && CH.band && S.guide && !G.over ? CH : null;          // 大きめ／小さめのお題：狙う範囲を見せる
   if (c){ const sm = c.goal === 'smallest' || c.goal === 'streakS', [a, b] = bandZone(G.rule, G.prev, sm ? 'S' : 'L', c.band), whole = a <= ruleLo(G.rule, G.prev) && b >= ruleHi(G.rule, G.prev) || (sm ? ruleSmallest(G.rule, G.prev) : ruleLargest(G.rule, G.prev)) === null; if (whole){ aim.classList.add('hidden'); return; }
-    aim.textContent = tr(sm ? '小さめの範囲：{a} 〜 {b}' : '大きめの範囲：{a} 〜 {b}', { a: fmtGroup(a.toString()), b: fmtGroup(b.toString()) }); aim.classList.remove('hidden'); }
+    aim.textContent = tr(sm ? '小さめ（{x}倍まで）：{a} 〜 {b}' : '大きめ（{x}倍から）：{a} 〜 {b}', { x: bandMultStr(G.rule, sm ? 'S' : 'L', c.band), a: fmtGroup(a.toString()), b: fmtGroup(b.toString()) }); aim.classList.remove('hidden'); }
   else aim.classList.add('hidden');
 }
 function renderJudge(){
