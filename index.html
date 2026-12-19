@@ -113,7 +113,8 @@ summary{cursor:pointer;color:var(--acct);font-size:14px;padding:6px 0}
 .foot{font-size:12px;color:var(--mut);margin:18px 2px 0}
 .credit{font-size:13px;color:var(--mut);margin:14px 2px 28px;text-align:center}
 .credit p{margin:6px 0}
-.credit a.fb,.srow a.fb{color:var(--acct);font-weight:600}
+.credit a.fb{color:var(--acct);font-weight:600}
+.srow a.fb{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);font-weight:400;text-align:center}
 .muted{color:var(--mut);font-size:14px;margin:6px 0 0}
 .howto p{margin:8px 0}
 .howto table{border-collapse:collapse;width:100%;font-size:12px}
@@ -149,7 +150,7 @@ table.rv td.rv-i{color:var(--mut);width:1%;white-space:nowrap}
 .dintro b{color:var(--acct)}
 .note2{font-size:13px;color:var(--mut);margin:6px 0;line-height:1.5}
 .bad{color:var(--bad);font-size:13px}
-#dx-text{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;font:12px ui-monospace,Menlo,monospace}
+#dx-text,#dx-str{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;font:12px ui-monospace,Menlo,monospace}
 #dx-pick{max-width:100%;font-size:13px}
 .pl{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12.5px;color:var(--mut);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pl.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
@@ -245,6 +246,15 @@ button:disabled{opacity:.35;cursor:default}
 .dtabs{display:flex;gap:4px;margin:8px 0 6px}
 .dtab{flex:1 1 auto;min-width:0;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--mut);font-size:12.5px;white-space:nowrap}
 .dtab.on{border-color:var(--acc);color:var(--acct);font-weight:700;background:var(--sub)}
+.dlist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.drow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.4;font-weight:600}
+.drow .dkind{flex:none;font-size:11px;font-weight:700;color:var(--acct);border:1px solid var(--acc);border-radius:6px;padding:1px 6px}
+.drow .dname{flex:1;min-width:0;overflow-wrap:anywhere}
+.drow .dck{flex:none;color:var(--acct);font-weight:700}
+.drow.on{border-color:var(--acc);background:var(--sub);box-shadow:inset 0 0 0 1px var(--acc)}
+.dframe{height:clamp(150px,30vh,300px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;padding:2px 12px;background:var(--bg);overflow-wrap:anywhere}
+.dframe .dph{color:var(--mut);font-size:13px}.dframe .ddone2{color:var(--acct);font-weight:700;font-size:13px;margin:8px 0 0}
+#dl-go:disabled{opacity:.45;cursor:default}
 .dtabs.dsub{margin:0 0 8px}.dtabs.dsub .dtab{padding:5px 6px;font-size:12px;border-style:dashed}.dtabs.dsub .dtab.on{border-style:solid}
 .dsheet p{margin:6px 0;font-size:14px;line-height:1.55}
 #goalbar{display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sub);font-size:13px;line-height:1.3;cursor:pointer}
@@ -1220,6 +1230,85 @@ function parseImport(text, defLang = 'ja'){             // → { ok:true, export
   if (Object.values(data).every(v => v === null)) return { ok: false, error: 'data' };
   return { ok: true, exportedAt: typeof o.exportedAt === 'string' ? o.exportedAt.slice(0, 30) : '', data };
 }
+
+/* ---- 書き出しの文字列：英大小文字と数字だけ。「BTG1」で始まり、おわりの6文字は誤りチェック用（コピーの欠け・打ち間違いを見つける）。
+   中身は、書き出しの内容（JSON）を圧縮して 62進数にしたもの。読みにくくしてあるのは取り違え・いたずら防止のためで、暗号ではない（ゲームの記録は端末の中だけのもの） ---- */
+const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', B62_TAIL = [0, 2, 3, 5, 6, 7, 9];   // 7バイト→10文字。余りの 0〜6 バイト→0,2,3,5,6,7,9文字
+function b62enc(bytes){
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 7){
+    const part = bytes.subarray(i, i + 7); let v = 0n; for (const b of part) v = (v << 8n) | BigInt(b);
+    const len = part.length === 7 ? 10 : B62_TAIL[part.length]; let t = ''; for (let k = 0; k < len; k++){ t = B62[Number(v % 62n)] + t; v /= 62n; } out += t;
+  }
+  return out;
+}
+function b62dec(str){                                    // 文字列 → Uint8Array（おかしければ null）
+  const out = []; let pos = 0;
+  while (pos < str.length){
+    const left = str.length - pos, len = left >= 10 ? 10 : left, nb = len === 10 ? 7 : B62_TAIL.indexOf(len);
+    if (nb < 0) return null;
+    let v = 0n; for (let k = 0; k < len; k++){ const d = B62.indexOf(str[pos + k]); if (d < 0) return null; v = v * 62n + BigInt(d); }
+    if (v >= (1n << BigInt(8 * nb))) return null;
+    for (let k = nb - 1; k >= 0; k--) out.push(Number((v >> BigInt(8 * k)) & 255n));
+    pos += len;
+  }
+  return Uint8Array.from(out);
+}
+function crc32(str){ let c = ~0; for (let i = 0; i < str.length; i++){ c ^= str.charCodeAt(i) & 255; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return (~c) >>> 0; }
+const checkOf = str => { let v = BigInt(crc32(str)), t = ''; for (let k = 0; k < 6; k++){ t = B62[Number(v % 62n)] + t; v /= 62n; } return t; };
+async function streamBytes(bytes, stream, cap = 16 * 1024 * 1024){
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), chunks = []; let total = 0;
+  for (;;){ const { done, value } = await reader.read(); if (done) break; total += value.length; if (total > cap) throw new Error('too big'); chunks.push(value); }
+  const out = new Uint8Array(total); let o = 0; for (const c of chunks){ out.set(c, o); o += c.length; } return out;
+}
+async function packText(text, tag = 'BTG1'){               // JSON の文字列 → 「BTG1…」の文字列（棋譜は 'BTK1'）
+  const raw = new TextEncoder().encode(text); let mode = '0', bytes = raw;
+  if (typeof CompressionStream === 'function'){ try { bytes = await streamBytes(raw, new CompressionStream('deflate-raw')); mode = '1'; } catch(e){ bytes = raw; mode = '0'; } }
+  const head = tag + mode + b62enc(bytes); return head + checkOf(head);
+}
+async function unpackText(str, tag = 'BTG1'){                          // 「BTG1…」の文字列 → { ok, text } ／ { ok:false, error:'app'|'check'|'zip'|'json' }
+  const s = String(str).replace(/\s+/g, '');
+  if (!/^BTG1[01][0-9A-Za-z]{7,}$|^BTK1[01][0-9A-Za-z]{7,}$/.test(s) || s.slice(0, 4) !== tag || s.length > 8000000) return { ok: false, error: 'app' };
+  const head = s.slice(0, -6); if (checkOf(head) !== s.slice(-6)) return { ok: false, error: 'check' };
+  const bytes = b62dec(head.slice(5)); if (!bytes) return { ok: false, error: 'check' };
+  try {
+    const raw = head[4] === '1' ? await streamBytes(bytes, new DecompressionStream('deflate-raw'), 12 * 1024 * 1024) : bytes;
+    return { ok: true, text: new TextDecoder('utf-8', { fatal: true }).decode(raw) };
+  } catch(e){ return { ok: false, error: typeof DecompressionStream === 'function' ? 'json' : 'zip' }; }
+}
+
+/* ---- 棋譜（試合の全手）：リンクの「#k=BTK1…」に入れる。名前は、載せると選んだときだけ入れる。開く側は、中身を疑って全部検査する ---- */
+const KIFU_CODE = { ok: 'o', small: 's', big: 'b', composite: 'c', timeout: 't', pass: 'p' }, KIFU_REASON = { o: 'ok', s: 'small', b: 'big', c: 'composite', t: 'timeout', p: 'pass' };
+const KIFU_MAX = 3600;                                   // リンクに入れる文字列の長さの上限（これより長い試合は、リンクにしない）
+const kifuEncode = k => packText(JSON.stringify(k), 'BTK1');
+async function kifuDecode(str){                          // → { ok:true, k:{ s, m, tm, li, lv, P:[{c,n}], L:[{reset}|{p,r,n}] } } ／ { ok:false, error }
+  const u = await unpackText(str, 'BTK1'); if (!u.ok) return u;
+  let o; try { o = JSON.parse(u.text); } catch(e){ return { ok: false, error: 'json' }; }
+  const bad = { ok: false, error: 'data' };
+  if (!o || typeof o !== 'object' || o.v !== 1 || !BIGSTR.test(String(o.s)) || !['solo', 'cpu', 'vs'].includes(o.m)) return bad;
+  if (!Array.isArray(o.P) || o.P.length < 1 || o.P.length > 9 || !Array.isArray(o.L) || o.L.length > 800) return bad;
+  const P = o.P.map(q => Array.isArray(q) ? { c: q[0] ? 1 : 0, n: typeof q[1] === 'string' ? q[1].replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 12) : '' } : null);
+  if (P.includes(null)) return bad;
+  const L = [];
+  for (const e of o.L){
+    if (!Array.isArray(e)) return bad;
+    if (e[0] === -1){ L.push({ reset: true }); continue; }
+    if (!Number.isInteger(e[0]) || e[0] < 0 || e[0] >= P.length || !KIFU_REASON[e[1]]) return bad;
+    const r = KIFU_REASON[e[1]], has = e[2] !== undefined && e[2] !== null;
+    if (has && !BIGSTR.test(String(e[2]))) return bad;
+    if (r === 'ok' && !has) return bad;
+    L.push({ p: e[0], r, n: has ? BigInt(e[2]) : null });
+  }
+  const lv = Array.isArray(o.lv) ? o.lv.filter(x => typeof x === 'string' && /^[a-z]{1,10}$/.test(x)).slice(0, 9) : [];
+  return { ok: true, k: { s: BigInt(o.s), m: o.m, tm: Number.isInteger(o.tm) ? Math.max(0, Math.min(600, o.tm)) : 0, li: Number.isInteger(o.li) ? Math.max(1, Math.min(99, o.li)) : 3, lv, P, L } };
+}
+const exportString = (d, now) => packText(JSON.stringify(buildExport(d, now)));
+async function parseImportText(text, defLang = 'ja'){     // 文字列（BTG1…）でも、前の形式（JSON）でも読める
+  const t = String(text).trim();
+  if (t[0] === '{') return parseImport(t, defLang);
+  const u = await unpackText(t); if (!u.ok) return u;
+  return parseImport(u.text, defLang);
+}
 // </DATA>
 </script>
 
@@ -1228,6 +1317,7 @@ function parseImport(text, defLang = 'ja'){             // → { ok:true, export
 'use strict';
 const $ = s => document.querySelector(s);
 const KEY_S = 'bertrand.settings.v3', KEY_B = 'bertrand.best.v1', KEY_R = 'bertrand.reach.v1', KEY_T = 'bertrand.stats.v1', KEY_H = 'bertrand.history.v1', KEY_D = 'bertrand.daily.v1';
+const DUMMY_B = false;              // Claude.ai の確認用ページだけ true：変わり種がまだ出ない日にも、見た目の確認用のダミーを出す（記録には残らない。公開版は false）
 const SHARE_URL = 'https://oknowc.github.io/bertrand-game/';               // 公開URLが決まったらここに入れると、共有文の末尾に付く（空なら、公開ページ上で開いたときだけ自動で付く）
 const UNLOCKS = { xhard: 10n ** 8n, max: 10n ** 16n };   // ベスト到達点がこれを超えると解放（つよすぎ：1億、無敵：1京）
 const CROWNS = [                    // ベスト到達点の桁数で付く王冠（タイトルの 11 / 19 / 37 の上）
@@ -1278,6 +1368,30 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
+  "チャレンジを選ぶと、ここに説明が出ます。":"Pick a challenge and its description will appear here.",
+  "【確認用】もしこれを見たら、不具合として連絡してね。":"[Test] If you see this, please report it as a bug.",
+  "これは表示の確認用のダミーです。もしこれを見たら、不具合として連絡してね。":"This is a dummy for checking the display. If you see this, please report it as a bug.",
+  "もしこれを見たら不具合として連絡してね。":"If you see this please report it as a bug. ",
+  "{n}位":"#{n}",
+  "対戦者の名前を載せる":"Show player names",
+  "全員の到達点を載せる":"Show everyone's reach",
+  "OFFなら、1位だけ載せます":"If off, only 1st place is shown",
+  "棋譜のリンクをつける":"Add a game-record link",
+  "手数が多すぎて、リンクにできませんでした":"Too many moves to make a link",
+  "リンクを開くと、この試合の全手を順に見られます":"Opening the link shows every move of this game in order",
+  "棋譜":"Game record",
+  "これは、リンクで共有された試合の記録です。あなたの記録には影響しません。":"This is a game record shared by link. It does not affect your own records.",
+  "このゲームで遊ぶ":"Play this game",
+  "棋譜を読み込めませんでした。リンクが途中で切れているかもしれません":"Could not load the game record. The link may have been cut off.",
+  "最初の数：{s}":"Start number: {s}",
+  "文字列が途中で欠けているか、書き換わっているようです。コピーし直してください（おわりの6文字までそろっているか確かめてください）":"The text looks truncated or altered. Please copy it again (make sure the last 6 characters are included).",
+  "この端末のブラウザでは、この文字列を読み込めません。ブラウザを新しくするか、別の端末でお試しください":"This browser can't read this text. Try updating the browser or using another device.",
+  "記録（ベスト・統計・履歴・デイリーの達成）と設定を、英字と数字だけの文字列にまとめて保存できます。別の端末への引っ越しやバックアップに使えます。文字列はこの端末の中で作られ、サーバーには送信されません。":"Your records (best, stats, history, daily clears) and settings can be saved as a single text of letters and digits. Use it to move to another device or as a backup. The text is created on this device and never sent to a server.",
+  "文字列を見る":"View text",
+  "ファイルを選ぶか、書き出した文字列を貼り付けてください":"Choose a file or paste the exported text",
+  "書き出した文字列をここに貼り付け":"Paste the exported text here",
+  "{n} 文字。「BTG1」で始まり、おわりの6文字は誤りチェック用です。":"{n} characters. It starts with \"BTG1\"; the last 6 characters are an error check.",
+  "中身：":"Contents: ",
   '【ルジャンドルルール】':"[Legendre rule] ",
   '前の数と言う数のあいだに、平方数（1×1、2×2、3×3…）がちょうど1つ入るような素数を言います。（例：前の数が{x}なら、{a}〜{b}）':"Say a prime so that exactly one square number (1×1, 2×2, 3×3…) lies between the previous number and yours. (Example: if the previous number is {x}: {a}–{b}.)",
   '言うたびに、平方数をひとつずつ越えていくことになります。':"Every move passes exactly one more square number.",
@@ -1420,13 +1534,12 @@ const EN = {
   'この1回だけ、ベスト・統計・履歴に残さず、CPUの解放も進めません':'For this game only: no best, stats or history, and no CPU unlocks',
   '記録なし':'Not recorded',
   '記録なしで遊びました':'Played without recording',
-  'データ':'Data',
+  'データと管理':'Data & management',
   '開く':'Open',
   '記録・統計・設定の書き出しと取り込み':'Export or import your records, stats and settings',
-  'データの書き出し・取り込み':'Export / import data',
   '記録（ベスト・統計・履歴・デイリーの達成）と設定を、1つのファイルにまとめて保存できます。別の端末への引っ越しやバックアップに使えます。ファイルはこの端末の中で作られ、サーバーには送信されません。':'Save your records (bests, stats, history, daily challenge results) and settings in one file, for backup or moving to another device. The file is made on this device and is not sent to any server.',
   '書き出し':'Export',
-  'ファイルに保存':'Save as file',
+  'ファイル保存':'Save file',
   'コピー':'Copy',
   '取り込み':'Import',
   'ファイルを選ぶか、書き出した内容を貼り付けてください':'Choose a file, or paste the exported text',
@@ -1814,7 +1927,7 @@ function openSettings(){
     <div class="srow stack"><span>${tr('言語')}<small>${tr('言語を切り替えます（対戦中は変更できません）')}</small></span>
       <div class="split" id="lng">${[['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button data-l="${v}" class="${S.lang === v ? 'on' : ''}"${busy ? ' disabled' : ''}>${t}</button>`).join('')}</div></div>
     <div class="srow"><span>${tr('ご意見・不具合')}<small>${tr('感想や不具合の報告を送れます（外部のフォームが開きます）')}</small></span><a class="tg solo fb" href="https://docs.google.com/forms/d/e/1FAIpQLSe9jGNmWC1duYDPbcV8Ztyhv8rsTyB71w5uKnfivnlcBe_fUg/viewform" target="_blank" rel="noopener noreferrer">${tr('送る')}</a></div>
-    <div class="srow"><span>${tr('データ')}<small>${tr('記録・統計・設定の書き出しと取り込み')}</small></span><button class="tg solo" id="sh-data"${busy ? ' disabled' : ''}>${tr('開く')}</button></div>
+    <div class="srow"><span>${tr('データと管理')}<small>${tr('記録・統計・設定の書き出しと取り込み')}</small></span><button class="tg solo" id="sh-data"${busy ? ' disabled' : ''}>${tr('開く')}</button></div>
     <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => {
     box.querySelector('#sh-data').addEventListener('click', openDataSheet);
     box.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
@@ -1835,17 +1948,17 @@ function openSettings(){
 
 /* ================= データの書き出し・取り込み（画面の部分） ================= */
 const collectData = () => ({ settings: S, bestMoves: bestMoves(), bestReach: bestReach().toString(), stats: loadStats(), history: loadHistory(), daily: loadDaily() });
-const exportText = () => JSON.stringify(buildExport(collectData()), null, 1);
+const exportText = () => exportString(collectData());                  // 英大小文字＋数字の「BTG1…」（非同期）
 async function copyText(text){
   try { await navigator.clipboard.writeText(text); return true; } catch(e){
     try { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } catch(e2){ return false; }
   }
 }
 function saveTextFile(text, name){
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-const exportName = () => { const d = new Date(); return `bertrand-game-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}.json`; };
+const exportName = () => { const d = new Date(); return `bertrand-game-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}.txt`; };
 function applyImport(data){                              // 検査ずみのデータで、保存されている内容を置き換える（入っていない項目はそのまま）
   if (data.settings){ S = normSettings(data.settings, S.lang); store.set(KEY_S, JSON.stringify(S)); }
   if (data.bestMoves !== null) store.set(KEY_B, String(data.bestMoves));
@@ -1855,44 +1968,60 @@ function applyImport(data){                              // 検査ずみのデ�
   if (data.daily) store.set(KEY_D, JSON.stringify(data.daily));
   applyLang(); renderSetup();
 }
-const IMPORT_ERR = { json: '読み込めませんでした。ファイルが壊れているかもしれません', app: '取り込めるデータではありません（このゲームで書き出したファイルを選んでください）',
+const IMPORT_ERR = { check: '文字列が途中で欠けているか、書き換わっているようです。コピーし直してください（おわりの6文字までそろっているか確かめてください）', zip: 'この端末のブラウザでは、この文字列を読み込めません。ブラウザを新しくするか、別の端末でお試しください', json: '読み込めませんでした。ファイルが壊れているかもしれません', app: '取り込めるデータではありません（このゲームで書き出したファイルを選んでください）',
   newer: 'このファイルは、より新しいバージョンのゲームで書き出されたものです。ゲームを更新してからお試しください', data: '取り込めるデータではありません（このゲームで書き出したファイルを選んでください）' };
+function dataSummary(d){                                 // 取り込める内容の一覧（確認用）
+  const lines = [];
+  if (d.bestMoves !== null) lines.push(tr('ベスト手数：{n} 手', { n: d.bestMoves }));
+  if (d.bestReach !== null) lines.push(tr('ベスト到達点：') + (BigInt(d.bestReach) > 0n ? fmtCompact(BigInt(d.bestReach)) : '―'));
+  if (d.stats) lines.push(tr('統計：{n} ゲーム', { n: d.stats.all.g }));
+  if (d.history) lines.push(tr('履歴：{n} 件', { n: d.history.length }));
+  if (d.daily) lines.push(tr('デイリー：{n} 日分', { n: Object.keys(d.daily).length }));
+  if (d.settings) lines.push(tr('設定'));
+  return lines;
+}
 function openDataSheet(){
-  openSheet(`<h3>${tr('データの書き出し・取り込み')}</h3>
-    <p class="note2">${tr('記録（ベスト・統計・履歴・デイリーの達成）と設定を、1つのファイルにまとめて保存できます。別の端末への引っ越しやバックアップに使えます。ファイルはこの端末の中で作られ、サーバーには送信されません。')}</p>
-    <div class="srow stack"><span>${tr('書き出し')}</span><div class="split"><button id="dx-file">${tr('ファイルに保存')}</button><button id="dx-copy">${tr('コピー')}</button></div></div>
-    <div class="srow stack"><span>${tr('取り込み')}<small>${tr('ファイルを選ぶか、書き出した内容を貼り付けてください')}</small></span>
-      <input type="file" id="dx-pick" accept=".json,application/json">
-      <textarea id="dx-text" rows="3" spellcheck="false" placeholder="${esc(tr('書き出した内容をここに貼り付け'))}"></textarea>
+  openSheet(`<h3>${tr('データと管理')}</h3>
+    <p class="note2">${tr('記録（ベスト・統計・履歴・デイリーの達成）と設定を、英字と数字だけの文字列にまとめて保存できます。別の端末への引っ越しやバックアップに使えます。文字列はこの端末の中で作られ、サーバーには送信されません。')}</p>
+    <div class="srow stack"><span>${tr('書き出し')}</span><div class="split"><button id="dx-file">${tr('ファイル保存')}</button><button id="dx-copy">${tr('コピー')}</button><button id="dx-view">${tr('文字列を見る')}</button></div></div>
+    <div id="dx-show" class="hidden">
+      <textarea id="dx-str" rows="5" readonly spellcheck="false"></textarea>
+      <p class="note2" id="dx-info"></p>
+    </div>
+    <div class="srow stack"><span>${tr('取り込み')}<small>${tr('ファイルを選ぶか、書き出した文字列を貼り付けてください')}</small></span>
+      <input type="file" id="dx-pick" accept=".txt,.json,text/plain,application/json">
+      <textarea id="dx-text" rows="3" spellcheck="false" placeholder="${esc(tr('書き出した文字列をここに貼り付け'))}"></textarea>
       <button id="dx-check">${tr('内容を確認')}</button></div>
     <div id="dx-out" aria-live="polite"></div>
     <div class="btns"><button class="pri" id="dx-close">${tr('閉じる')}</button></div>`, box => {
     const out = box.querySelector('#dx-out'), msg = (t, bad) => { out.innerHTML = `<p class="${bad ? 'bad' : 'note2'}">${esc(t)}</p>`; };
-    box.querySelector('#dx-file').addEventListener('click', () => { const n = exportName(); saveTextFile(exportText(), n); msg(tr('ファイルを作りました：{f}', { f: n })); });
+    let cache = null; const getText = async () => cache || (cache = await exportText());       // 画面を開いてから最初の1回だけ作る（記録が変わったら開き直す）
+    box.querySelector('#dx-file').addEventListener('click', async () => { const n = exportName(); saveTextFile(await getText(), n); msg(tr('ファイルを作りました：{f}', { f: n })); });
     const cp = box.querySelector('#dx-copy');
-    cp.addEventListener('click', async () => { cp.textContent = (await copyText(exportText())) ? tr('コピーしました') : tr('コピーできませんでした'); });
-    const check = text => {
-      const r = parseImport(text, S.lang);
+    cp.addEventListener('click', async () => { cp.textContent = (await copyText(await getText())) ? tr('コピーしました') : tr('コピーできませんでした'); });
+    box.querySelector('#dx-view').addEventListener('click', async () => {      // コピーされる文字列そのものを見せる
+      const t = await getText(), area = box.querySelector('#dx-str'), info = box.querySelector('#dx-info');
+      area.value = t; box.querySelector('#dx-show').classList.remove('hidden');
+      const r = await parseImportText(t, S.lang);
+      info.textContent = tr('{n} 文字。「BTG1」で始まり、おわりの6文字は誤りチェック用です。', { n: t.length }) + (r.ok ? '　' + tr('中身：') + dataSummary(r.data).join(tr('、')) : '');
+      area.scrollTop = 0; area.focus(); area.select();
+    });
+    const check = async text => {
+      const r = await parseImportText(text, S.lang);
       if (!r.ok) return msg(tr(IMPORT_ERR[r.error] || IMPORT_ERR.data), true);
-      const d = r.data, lines = [];
-      if (d.bestMoves !== null) lines.push(tr('ベスト手数：{n} 手', { n: d.bestMoves }));
-      if (d.bestReach !== null) lines.push(tr('ベスト到達点：') + (BigInt(d.bestReach) > 0n ? fmtCompact(BigInt(d.bestReach)) : '―'));
-      if (d.stats) lines.push(tr('統計：{n} ゲーム', { n: d.stats.all.g }));
-      if (d.history) lines.push(tr('履歴：{n} 件', { n: d.history.length }));
-      if (d.daily) lines.push(tr('デイリー：{n} 日分', { n: Object.keys(d.daily).length }));
-      if (d.settings) lines.push(tr('設定'));
+      const d = r.data, lines = dataSummary(d);
       out.innerHTML = `<p><b>${tr('取り込む内容')}</b>${r.exportedAt ? `<br><small>${esc(tr('書き出した日時：{t}', { t: r.exportedAt.replace('T', ' ').replace(/\..*$/, '').replace('Z', ' UTC') }))}</small>` : ''}</p>
         <ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         <p class="bad">${tr('いまの記録・統計・履歴・設定は、取り込む内容に置き換わります。元には戻せません。')}</p>
         <div class="split"><button id="dx-backup">${tr('いまの記録を先に書き出す')}</button><button class="pri" id="dx-go">${tr('置き換えて取り込む')}</button></div>`;
-      out.querySelector('#dx-backup').addEventListener('click', e => { saveTextFile(exportText(), exportName()); e.target.textContent = tr('ファイルを作りました'); });
+      out.querySelector('#dx-backup').addEventListener('click', async e => { saveTextFile(await exportText(), exportName()); e.target.textContent = tr('ファイルを作りました'); });
       out.querySelector('#dx-go').addEventListener('click', () => { applyImport(d); out.innerHTML = `<p class="note2">${tr('取り込みました')}</p>`; });
     };
-    box.querySelector('#dx-check').addEventListener('click', () => check(box.querySelector('#dx-text').value.trim()));
+    box.querySelector('#dx-check').addEventListener('click', () => check(box.querySelector('#dx-text').value));
     box.querySelector('#dx-pick').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
-      if (f.size > 4 * 1024 * 1024) return msg(tr(IMPORT_ERR.app), true);
-      const fr = new FileReader(); fr.onload = () => check(String(fr.result || '').trim()); fr.onerror = () => msg(tr(IMPORT_ERR.json), true); fr.readAsText(f);
+      if (f.size > 8 * 1024 * 1024) return msg(tr(IMPORT_ERR.app), true);
+      const fr = new FileReader(); fr.onload = () => check(String(fr.result || '')); fr.onerror = () => msg(tr(IMPORT_ERR.json), true); fr.readAsText(f);
     });
     box.querySelector('#dx-close').addEventListener('click', closeSheet);
   });
@@ -2008,7 +2137,28 @@ function drawLogo(x, left, top, size){                    // アイコン（asse
   x.fillStyle = '#1d1d1f'; x.textAlign = 'center'; x.font = `700 25px ${CARD_MONO}`; x.fillText('19', 160, 100); x.font = `700 32px ${CARD_MONO}`; x.fillText('37', 284, 69);
   x.restore();
 }
-function makeCard(info){                                 // info: { reach, moves, rcap, mcap, lower:[[見出し, 値], …] }
+function clipText(x, t, maxW){ let v = String(t); while (v.length > 1 && x.measureText(v).width > maxW) v = v.slice(0, -2) + '…'; return v; }
+function drawRank(x, rk, W){                              // 誰かと対戦：順位（1位から順）。名前・到達点は、選んだものだけ。グラフを載せるときは、順位の横に丸（グラフの色）をつける
+  const rows = rk.rows, n = rows.length, cols = n <= 3 ? 1 : n <= 6 ? 2 : 3, per = Math.ceil(n / cols), top = 34, area = 296, ch = area / per, cw = (W - 140) / cols;
+  rows.forEach((r, i) => {
+    const c = Math.floor(i / per), cx = 70 + c * cw, cy = top + (i % per) * ch, win = r.rank === 1, ink = win ? '#1f5fa8' : '#1d1d1f', rt = tr('{n}位', { n: r.rank });
+    x.textAlign = 'left';
+    if (cols === 1){                                      // 1列：左から 丸・順位・名前、右端に到達点
+      const fs = Math.round(Math.min(54, ch * 0.5)), base = Math.round(cy + ch / 2 + fs * 0.35); let px = cx;
+      if (rk.dots){ x.fillStyle = r.color; x.beginPath(); x.arc(px + 12, base - fs * 0.32, 12, 0, Math.PI * 2); x.fill(); px += 40; }
+      x.fillStyle = win ? ink : '#6e6e73'; x.font = `700 ${fs}px ${CARD_FONT}`; x.fillText(rt, px, base); px += Math.round(fs * 2.4);
+      let rw = 0; if (r.reach){ x.font = `700 ${fs}px ${CARD_MONO}`; let f = fs; while (f > 24 && x.measureText(r.reach).width > 520){ f -= 2; x.font = `700 ${f}px ${CARD_MONO}`; } rw = x.measureText(r.reach).width; x.textAlign = 'right'; x.fillStyle = ink; x.fillText(r.reach, W - 70, base); x.textAlign = 'left'; }
+      if (rk.names && r.name){ x.fillStyle = ink; x.font = `700 ${Math.round(fs * 0.8)}px ${CARD_FONT}`; x.fillText(clipText(x, r.name, W - 70 - px - rw - 30), px, base); }
+    } else {                                              // 2〜3列：1行目に 丸・順位・名前、2行目に到達点
+      const two = !!r.reach, base1 = Math.round(cy + (two ? ch * 0.42 : ch * 0.62)), fs1 = two ? 28 : 32; let px = cx;
+      if (rk.dots){ x.fillStyle = r.color; x.beginPath(); x.arc(px + 9, base1 - 9, 9, 0, Math.PI * 2); x.fill(); px += 28; }
+      x.fillStyle = win ? ink : '#6e6e73'; x.font = `700 ${fs1}px ${CARD_FONT}`; x.fillText(rt, px, base1); px += x.measureText(rt).width + 14;
+      if (rk.names && r.name){ x.fillStyle = ink; x.font = `700 ${fs1}px ${CARD_FONT}`; x.fillText(clipText(x, r.name, cx + cw - 24 - px), px, base1); }
+      if (two){ x.fillStyle = ink; x.font = `700 44px ${CARD_MONO}`; let f = 44; while (f > 22 && x.measureText(r.reach).width > cw - 40){ f -= 2; x.font = `700 ${f}px ${CARD_MONO}`; } x.fillText(r.reach, cx + (rk.dots ? 28 : 0), Math.round(cy + ch * 0.88)); }
+    }
+  });
+}
+function makeCard(info){                                 // info: { reach, moves, rcap, mcap, lower:[[見出し, 値], …], nameTop?, rank?, flow? }
   const W = 1200, H = 630, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
   const fit = (txt, font, size, maxW, min) => { let f = size; for (; f > min; f -= 2){ x.font = `${font.replace('$', f)}`; if (x.measureText(txt).width <= maxW) break; } x.font = font.replace('$', f); return f; };
@@ -2016,22 +2166,27 @@ function makeCard(info){                                 // info: { reach, moves
   x.fillStyle = '#1f5fa8'; x.fillRect(0, 0, W, 14);                        // 上の青い帯
   x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.strokeRect(1, 1, W - 2, H - 2);
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  // 上：到達点（左）と手数（右）
-  x.fillStyle = '#6e6e73'; x.font = `600 34px ${CARD_FONT}`; x.fillText(info.rcap, 70, 100); x.fillText(info.mcap, 790, 100);
-  x.fillStyle = '#1d1d1f';
-  fit(info.reach, `700 $px ${CARD_MONO}`, 150, 640, 50); x.fillText(info.reach, 70, 250);
-  const ms = String(info.moves), unit = info.unit !== undefined ? info.unit : info.moves === '―' ? '' : tr('手', { n: ms0(info.moves) });
-  x.fillStyle = '#1d1d1f'; fit(ms, `700 $px ${CARD_MONO}`, 150, 260, 60); const mw = x.measureText(ms).width; x.fillText(ms, 790, 250);
-  if (unit){ x.fillStyle = '#6e6e73'; x.font = `600 44px ${CARD_FONT}`; x.fillText(unit, 790 + mw + 12, 250); }
-  x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); x.moveTo(750, 70); x.lineTo(750, 290); x.moveTo(70, 340); x.lineTo(W - 70, 340); x.stroke();
-  if (info.flow) drawFlow(x, info.flow, 70, 366, W - 140, 124, fit);
-  // 下：モード・制限時間・ライフ（展開グラフがあるときは、グラフに置き換える）
+  if (info.rank){ drawRank(x, info.rank, W); }
+  else {
+    // 左上：名前（載せるときだけ）
+    if (info.nameTop){ x.fillStyle = '#1d1d1f'; fit(info.nameTop, `600 $px ${CARD_FONT}`, 30, W - 140, 20); x.fillText(clipText(x, info.nameTop, W - 140), 70, 62); }
+    // 上：到達点（左）と手数（右）
+    x.fillStyle = '#6e6e73'; x.font = `600 34px ${CARD_FONT}`; x.fillText(info.rcap, 70, 108); x.fillText(info.mcap, 790, 108);
+    x.fillStyle = '#1d1d1f';
+    fit(info.reach, `700 $px ${CARD_MONO}`, 150, 640, 50); x.fillText(info.reach, 70, 256);
+    const ms = String(info.moves), unit = info.unit !== undefined ? info.unit : info.moves === '―' ? '' : tr('手', { n: ms0(info.moves) });
+    x.fillStyle = '#1d1d1f'; fit(ms, `700 $px ${CARD_MONO}`, 150, 260, 60); const mw = x.measureText(ms).width; x.fillText(ms, 790, 256);
+    if (unit){ x.fillStyle = '#6e6e73'; x.font = `600 44px ${CARD_FONT}`; x.fillText(unit, 790 + mw + 12, 256); }
+    x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); x.moveTo(750, 76); x.lineTo(750, 296); x.stroke();
+  }
+  x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); x.moveTo(70, 340); x.lineTo(W - 70, 340); x.stroke();
+  if (info.flow) drawFlow(x, info.flow, 70, 352, W - 140, 152, fit);
+  // 下：モード・制限時間・ライフ（展開グラフがあるときは、グラフの見出しの右に小さく入れる）
   const four = info.lower.length === 4, cols = four ? [70, 360, 650, 940] : [70, 640, 930], widths = four ? [270, 270, 270, 190] : [540, 260, 200];
   if (!info.flow) info.lower.forEach(([cap, val], i) => {
     x.fillStyle = '#6e6e73'; x.font = `600 28px ${CARD_FONT}`; x.fillText(cap, cols[i], 400);
-    x.fillStyle = '#1d1d1f'; fit(val, `700 $px ${CARD_FONT}`, 44, widths[i], 24); let vv = val; while (vv.length > 2 && x.measureText(vv).width > widths[i]) vv = vv.slice(0, -2) + '…'; x.fillText(vv, cols[i], 458);
+    x.fillStyle = '#1d1d1f'; fit(val, `700 $px ${CARD_FONT}`, 44, widths[i], 24); x.fillText(clipText(x, val, widths[i]), cols[i], 458);
   });
-  if (info.nameLine){ x.fillStyle = '#1d1d1f'; fit(info.nameLine, `600 $px ${CARD_FONT}`, 30, W - 140, 20); let nl = info.nameLine; while (nl.length > 2 && x.measureText(nl).width > W - 140) nl = nl.slice(0, -2) + '…'; x.fillText(nl, 70, 506); }
   // 一番下：ロゴ（ゲームアイコン）とゲーム名
   x.textAlign = 'left'; x.fillStyle = '#1f5fa8'; x.font = `700 52px ${CARD_FONT}`;
   if ('letterSpacing' in x) x.letterSpacing = '4px';
@@ -2045,15 +2200,20 @@ function makeCard(info){                                 // info: { reach, moves
 
 const FLOW_COLORS = ['#1f5fa8', '#d4572a', '#2a8f5b', '#8a4fb3', '#c79a00', '#127f8f', '#b03060', '#555555', '#7a9a1c'];
 const log10Big = n => { const t = n.toString(); return Math.log10(parseFloat(t.slice(0, 15))) + Math.max(0, t.length - 15); };
-function drawFlow(x, f, left, top, w, h, fit){            // 試合展開のグラフ：横＝手の順、縦＝数の大きさ（桁）。ミスは赤い×。f = { log, players:[{label,color}], cap }
+function drawFlow(x, f, left, top, w, h, fit){            // 試合展開のグラフ：横＝手の順、縦＝数の大きさ（桁）。ミスは赤い×。f = { log, players:[{label,color}], cap, right?, legend? }
   const oks = f.log.filter(e => e.r === 'ok'); if (!oks.length) return;
   const lo = log10Big(oks[0].n), hi = Math.max(...oks.map(e => log10Big(e.n))), span = hi - lo || 1;
-  const gt = top + 34, gh = h - 34, N = Math.max(1, f.log.filter(e => !e.reset).length), step = N > 1 ? (w - 20) / (N - 1) : 0;
-  x.fillStyle = '#6e6e73'; x.font = `600 24px ${CARD_FONT}`; x.textAlign = 'left'; x.fillText(f.cap, left, top + 22);
-  if (f.players.length > 1){                                // 凡例（右上）
-    let rx = left + w; x.textAlign = 'right';
-    for (let i = f.players.length - 1; i >= 0; i--){ const t = f.players[i].label; x.fillStyle = '#6e6e73'; x.font = `600 22px ${CARD_FONT}`; x.fillText(t, rx, top + 22); rx -= x.measureText(t).width + 8; x.fillStyle = f.players[i].color; x.beginPath(); x.arc(rx - 6, top + 15, 7, 0, Math.PI * 2); x.fill(); rx -= 28; }
-    x.textAlign = 'left';
+  const gt = top + 40, gh = h - 48, N = Math.max(1, f.log.filter(e => !e.reset).length), step = N > 1 ? (w - 20) / (N - 1) : 0;
+  x.textAlign = 'left'; x.font = `600 24px ${CARD_FONT}`; x.fillStyle = '#6e6e73';
+  let rw = 0; if (f.right){ x.font = `600 24px ${CARD_FONT}`; rw = x.measureText(f.right).width; x.textAlign = 'right'; x.fillText(f.right, left + w, top + 24); x.textAlign = 'left'; }
+  x.font = `600 24px ${CARD_FONT}`; x.fillText(f.cap, left, top + 24);
+  if (f.legend && f.players.length > 1){                    // 凡例（CPU対戦：入るときだけ、見出しのあとに）
+    let lx = left + x.measureText(f.cap).width + 30; const lim = left + w - rw - 30; x.font = `600 22px ${CARD_FONT}`;
+    const total = f.players.reduce((a, pl) => a + 22 + x.measureText(pl.label).width + 18, 0);
+    if (lx + total <= lim) for (const pl of f.players){       // 全員ぶん入らないときは、凡例ごと出さない（一部だけ出すと誤解のもと）
+      const tw = x.measureText(pl.label).width;
+      x.fillStyle = pl.color; x.beginPath(); x.arc(lx + 8, top + 17, 7, 0, Math.PI * 2); x.fill(); x.fillStyle = '#6e6e73'; x.fillText(pl.label, lx + 22, top + 24); lx += 22 + tw + 18;
+    }
   }
   const pts = []; let i = 0, lastY = gt + gh;
   for (const e of f.log){
@@ -2075,30 +2235,40 @@ async function copyCard(cv){                              // カード画像を�
   } catch(e){ return false; }
 }
 function cardBlob(cv){ return new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch(e){ res(null); } }); }
-function shareOptDefault(info){ return { own: !!(info && info.own && S.shareName), vs: false, graph: false }; }
+function shareOptDefault(info){ return { own: !!(info && info.own && S.shareName), vs: false, all: false, graph: false, kifu: false }; }
 function shareView(text, info, opt){                      // 切り替えに応じた文面とカード内容
   if (!info) return { text, info };
-  const bits = [], i2 = { ...info }, fl = info.flowData;
-  if (opt.own && info.own) bits.push(info.own);
-  if (opt.vs && info.vs) bits.push(tr('対戦：{n}', { n: info.vs.join(' > ') }));
+  const i2 = { ...info }, fl = info.flowData, rd = info.rankData, showOwn = opt.own && info.own, showVs = opt.vs && info.vs;
+  if (showOwn) i2.nameTop = info.own;
+  if (rd) i2.rank = { rows: rd.map(r => ({ rank: r.rank, name: opt.vs ? r.name : '', reach: opt.all || r.rank === 1 ? r.reach : '', color: r.color })), names: !!opt.vs, dots: !!(opt.graph && fl) };
   if (opt.graph && fl){
-    i2.flow = { log: fl.log, cap: tr('展開（上ほど大きい数、×はミス）'), players: fl.players.map((p, k) => ({ color: FLOW_COLORS[k % FLOW_COLORS.length], label: opt.vs || fl.players.length > 1 && !fl.named ? (opt.vs ? p.name : String(k + 1)) : p.name })) };
-    const mode = (info.lower[0] || [])[1]; if (mode) bits.unshift(mode);
+    const mode = info.lower.map(([c, v], k) => k === 2 ? tr('ライフ') + v : v).join(tr('・'));
+    i2.flow = { log: fl.log, cap: tr('展開（上ほど大きい数、×はミス）'), right: mode, legend: !rd,
+      players: fl.players.map((p, k) => ({ color: FLOW_COLORS[k % FLOW_COLORS.length], label: p.cpu ? p.name : (showOwn ? info.own : tr('あなた')) })) };
   }
-  i2.nameLine = bits.join('　');
-  let t = text; if (opt.own && info.own) t = `【${info.own}】` + t; if (opt.vs && info.vs) t += tr('（{n}）', { n: info.vs.join(' > ') });
+  let t = text; if (showOwn) t = `【${info.own}】` + t; if (showVs) t += tr('（{n}）', { n: info.vs.join(' > ') });
   return { text: t, info: i2 };
 }
 
-function shareToggles(info, opt){                         // 共有シートの切り替え（名前・対戦相手の名前・展開グラフ）
+function shareToggles(info, opt){                         // 共有シートの切り替え（名前・対戦者の名前・全員の到達点・展開グラフ・棋譜リンク）
   if (!info) return '';
-  const row = (k, label, sub) => `<div class="srow"><span>${label}${sub ? `<small>${esc(sub)}</small>` : ''}</span><button class="tg solo${opt[k] ? ' on' : ''}" data-so="${k}" aria-pressed="${opt[k]}">${opt[k] ? 'ON' : 'OFF'}</button></div>`;
-  return (info.own ? row('own', tr('名前を載せる'), info.own) : '') + (info.vs ? row('vs', tr('対戦相手の名前を載せる'), info.vs.join(' > ')) : '') + (info.flowData ? row('graph', tr('展開グラフを載せる')) : '');
+  const row = (k, label, sub) => `<div class="srow"><span>${label}${sub ? `<small>${esc(sub)}</small>` : ''}</span><button class="tg solo${opt[k] ? ' on' : ''}" data-so="${k}" aria-pressed="${!!opt[k]}">${opt[k] ? 'ON' : 'OFF'}</button></div>`;
+  return (info.own ? row('own', tr('名前を載せる'), info.own) : '') + (info.vs ? row('vs', tr('対戦者の名前を載せる'), info.vs.join(' > ')) : '')
+    + (info.rankData ? row('all', tr('全員の到達点を載せる'), tr('OFFなら、1位だけ載せます')) : '') + (info.flowData ? row('graph', tr('展開グラフを載せる')) : '')
+    + (info.kifuData ? row('kifu', tr('棋譜のリンクをつける'), opt.kifuLong ? tr('手数が多すぎて、リンクにできませんでした') : tr('リンクを開くと、この試合の全手を順に見られます')) : '');
+}
+async function kifuLink(info, opt){                       // 棋譜のリンクの「#k=…」の部分（長すぎるときは null）
+  const d = info.kifuData; if (!d) return null;
+  const P = d.players.map(p => ({ c: p.cpu ? 1 : 0, n: p.cpu ? p.name : d.cfg.mode === 'vs' ? (opt.vs ? p.name : '') : (opt.own && info.own ? info.own : '') }));
+  const L = d.log.map(e => e.reset ? [-1] : e.r === 'ok' ? [e.p, 'o', String(e.n)] : e.r === 'pass' ? [e.p, 'p'] : e.n === null ? [e.p, KIFU_CODE[e.r] || 'c'] : [e.p, KIFU_CODE[e.r] || 'c', String(e.n)]);
+  const str = await kifuEncode({ v: 1, s: String(d.start), m: d.cfg.mode, tm: d.cfg.time, li: d.cfg.lives, lv: d.lv, P: P.map(q => [q.c, q.n]), L });
+  return str.length > KIFU_MAX ? null : str;
 }
 function openShare(text0, info0, opt){
   opt = opt || shareOptDefault(info0);
   const { text, info } = shareView(text0, info0, opt);
-  const tag = tr('#ベルトランゲーム'), url = shareUrl(), full = text + ' ' + tag + (url ? '\n' + url : '');
+  const tag = tr('#ベルトランゲーム'), base = shareUrl() || (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : ''), url = opt.kifuStr && base ? base + '#k=' + opt.kifuStr : shareUrl(), full = text + ' ' + tag + (url ? '\n' + url : ''),
+    shown = opt.kifuStr ? full.replace(opt.kifuStr, 'BTK1…') : full;
   const q = encodeURIComponent(text + ' ' + tag), qa = encodeURIComponent(full);
   const links = [
     [tr('X（Twitter）'), `https://twitter.com/intent/tweet?text=${q}${url ? '&url=' + encodeURIComponent(url) : ''}`],
@@ -2110,7 +2280,7 @@ function openShare(text0, info0, opt){
   const fileShare = !!(navigator.share && navigator.canShare && typeof File === 'function');
   openSheet(`<h3>${tr('記録を共有')}</h3>${png ? `<img class="cardimg" src="${png}" alt="${tr('共有カード')}">
       <div class="cardnote">${tr('XやBlueskyのボタンは、カード画像をコピーしてから投稿画面を開きます。投稿欄に貼り付けてください。「端末の共有メニュー」なら、画像と文面をまとめて渡せます。画像を長押しで保存もできます。')}</div><div class="cardnote" id="sh-status"></div>` : ''}
-    <div class="sharetxt">${esc(full)}</div>
+    <div class="sharetxt">${esc(shown)}</div>
     ${shareToggles(info0, opt)}
     <div class="sharebtns">
       ${navigator.share ? `<button id="sh-native">${tr('端末の共有メニュー')}</button>` : ''}
@@ -2122,9 +2292,13 @@ function openShare(text0, info0, opt){
     <p style="font-size:12px;color:var(--mut);margin-top:10px">${(opt.own && info0 && info0.own) || (opt.vs && info0 && info0.vs) ? tr('共有されるのは、上の文面とカード画像だけです（表示している名前を含みます）。') : tr('共有されるのは、上の文面とカード画像だけです（名前は含まれません）。')}</p>
     <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => {
     box.querySelector('#sh-close').addEventListener('click', closeSheet);
-    box.querySelectorAll('[data-so]').forEach(b => b.addEventListener('click', () => {
+    box.querySelectorAll('[data-so]').forEach(b => b.addEventListener('click', async () => {
       const k = b.dataset.so, o2 = { ...opt, [k]: !opt[k] };
-      if (k === 'own'){ S.shareName = o2.own; saveS(); }       // 自分の名前を載せるかは覚えておく（相手の名前・グラフは毎回OFFから）
+      if (k === 'own'){ S.shareName = o2.own; saveS(); }       // 自分の名前を載せるかは覚えておく（対戦者の名前・グラフなどは毎回OFFから）
+      if (info0 && info0.kifuData && o2.kifu && (k === 'kifu' || k === 'own' || k === 'vs')){   // 棋譜リンクは、名前の切り替えに合わせて作り直す
+        const str = await kifuLink(info0, o2); o2.kifuStr = str; o2.kifuLong = !str; if (!str) o2.kifu = false;
+      }
+      if (k === 'kifu' && !o2.kifu){ o2.kifuStr = null; o2.kifuLong = false; }
       openShare(text0, info0, o2);
     }));
     const nat = box.querySelector('#sh-native');
@@ -2170,8 +2344,12 @@ function cardInfoOf(g){                                   // 終了した対戦�
   const mode = g.cfg.mode === 'solo' ? tr('1人で練習') : nCpu ? tr('CPU対戦（{lv}）', { lv: lvText(g.players) }) : tr('誰かと対戦（{n}人）', { n: g.players.length });
   const info = { rcap: tr('到達点'), mcap: tr('手数'), reach: reach > 0n ? fmtCompact(reach) : '―', moves: reach > 0n || moves > 0 ? String(moves) : '―',
     lower: [[tr('モード'), mode], [tr('制限時間'), g.cfg.time ? tr('{n}秒', { n: g.cfg.time }) : tr('制限なし')], [tr('ライフ'), String(g.cfg.lives)]], flowData: flowOf(g) };
-  if (g.cfg.mode === 'vs'){ const w = alive()[0]; info.vs = [w, ...g.out.slice().reverse()].filter(Boolean).map(p => p.name); }   // 勝った人から順
+  if (g.cfg.mode === 'vs'){                                // 勝った人から順
+    const order = [alive()[0], ...g.out.slice().reverse()].filter(Boolean); info.vs = order.map(p => p.name);
+    info.rankData = order.map((p, i) => ({ rank: i + 1, name: p.name, reach: p.reach > 0n ? fmtCompact(p.reach) : '―', color: FLOW_COLORS[g.players.indexOf(p) % FLOW_COLORS.length] }));
+  }
   else if (hs[0] && hs[0].name !== tr('あなた')) info.own = hs[0].name;
+  if (info.flowData) info.kifuData = { start: g.start, log: g.log, players: g.players.map(p => ({ name: p.name, cpu: p.cpu })), cfg: { mode: g.cfg.mode, time: g.cfg.time, lives: g.cfg.lives }, lv: lvIds(g.players) };
   return info;
 }
 $('#btn-share-best').addEventListener('click', () => {
@@ -2181,6 +2359,40 @@ $('#btn-share-best').addEventListener('click', () => {
     rcap: tr('ベスト到達点'), mcap: tr('ベスト手数'), reach: br > 0n ? fmtCompact(br) : '―', moves: bm ? String(bm) : '―',
     lower: [[tr('記録'), tr('これまでのベスト')]], own: S.myName.trim() || null });
 });
+
+/* ================= 棋譜（リンクから開く：試合の全手を、順に見られる） ================= */
+function kifuGame(k){                                     // 検査ずみの棋譜 → 見返す画面（reviewRows）が読める形
+  let humans = 0; const players = k.P.map((q, i) => ({ cpu: !!q.c, name: q.n || (q.c ? 'CPU' + (i + 1) : k.m === 'vs' ? tr('プレイヤー{n}', { n: i + 1 }) : tr('あなた')) }));
+  players.forEach(p => { if (!p.cpu) humans++; });
+  let prev = k.s; const log = k.L.map(e => { if (e.reset){ prev = k.s; return { reset: true }; } const o = { p: e.p, n: e.n, r: e.r }; if (e.r === 'ok'){ o.pv = prev; prev = e.n; } return o; });
+  return { rule: RULE_NORMAL, players, log, start: k.s, cfg: { mode: k.m, time: k.tm, lives: k.li }, lv: k.lv.filter(id => LV_ORDER.includes(id)) };
+}
+function openKifu(k){
+  const g = kifuGame(k), oks = g.log.filter(e => e.r === 'ok'), miss = g.log.filter(e => e.r && e.r !== 'ok' && e.r !== 'pass').length, top = oks.reduce((a, e) => e.n > a ? e.n : a, 0n);
+  const nCpu = g.players.filter(p => p.cpu).length, lvs = g.lv.map(id => lvn(id));
+  const mode = g.cfg.mode === 'solo' ? tr('1人で練習') : g.cfg.mode === 'cpu' ? tr('CPU対戦（{lv}）', { lv: lvs.length > 1 ? tr('{a}〜{b}', { a: lvs[0], b: lvs[lvs.length - 1] }) : lvs[0] || '' }) : tr('誰かと対戦（{n}人）', { n: g.players.length });
+  let img = ''; if (oks.length >= 2){ try {
+    const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 250; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 250);
+    drawFlow(x, { log: g.log.map(e => e.reset ? e : { ...e }), cap: '', right: '', legend: false, players: g.players.map((p, i) => ({ color: FLOW_COLORS[i % FLOW_COLORS.length], label: p.name })) }, 40, 14, 1120, 222, null);
+    img = `<img class="cardimg" src="${cv.toDataURL('image/png')}" alt="${tr('試合の展開')}">`;
+  } catch(e){} }
+  openSheet(`<h3>${tr('棋譜')}</h3>
+    <p class="note2">${esc(mode)}${tr('・')}${g.cfg.time ? tr('{n}秒', { n: g.cfg.time }) : tr('制限なし')}${tr('・')}${esc(tr('ライフ') + g.cfg.lives)}${g.start !== 2n ? `${tr('・')}${esc(tr('最初の数：{s}', { s: fmtGroup(String(g.start)) }))}` : ''}</p>
+    <p class="note2">${tr('素数 {n} 個・ミス {m} 回・いちばん大きい数：{t}', { n: oks.length, m: miss, t: top > 0n ? fmtGroup(fmtCompact(top)) : '―' })}</p>
+    ${img}<div class="rvbox"><table class="rv"><tbody>${reviewRows(g) || `<tr><td>${tr('まだ手がありません')}</td></tr>`}</tbody></table></div>
+    <p class="note2">${tr('これは、リンクで共有された試合の記録です。あなたの記録には影響しません。')}</p>
+    <div class="btns"><button class="pri" id="kf-close">${tr('このゲームで遊ぶ')}</button></div>`, box => {
+    box.querySelector('#kf-close').addEventListener('click', () => { closeSheet(); try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} });
+  });
+}
+async function openKifuFromHash(){
+  const m = /^#k=(BTK1[0-9A-Za-z]+)$/.exec(location.hash); if (!m) return;
+  const r = await kifuDecode(m[1]);
+  if (r.ok) return openKifu(r.k);
+  openSheet(`<h3>${tr('棋譜')}</h3><p class="bad">${esc(tr(KIFU_ERR))}</p><div class="btns"><button class="pri" id="kf-close">${tr('閉じる')}</button></div>`, box => box.querySelector('#kf-close').addEventListener('click', closeSheet));
+}
+const KIFU_ERR = '棋譜を読み込めませんでした。リンクが途中で切れているかもしれません';
+window.addEventListener('hashchange', openKifuFromHash);
 
 /* ================= 試合の展開（終わったあとに、どんな数が出たかを見返す） ================= */
 const TAG_JA = { smallest: '最小', largest: '最大', twin: '双子素数', pal: '回文素数', emirp: 'エマープ', mers: 'メルセンヌ素数', safe: '安全素数', sg: 'ソフィー・ジェルマン素数', n2p1: 'n²+1型' };
@@ -2215,6 +2427,7 @@ function openReview(g){
 /* ================= デイリーチャレンジ（画面・保存まわり） ================= */
 function loadDaily(){ try { const o = JSON.parse(store.get(KEY_D) || '{}'); return o && typeof o === 'object' ? o : {}; } catch(e){ return {}; } }
 function chRecord(c, ok, moves){                       // 日付ごと・段階ごとの結果を保存（成功したか、挑戦回数、最少手数）
+  if (c.dummy) return { ok: 0, tries: 0 };               // 確認用のダミーは記録しない
   const all = loadDaily(), day = all[c.dateKey] || (all[c.dateKey] = {}), t = day[c.key] || (day[c.key] = { ok: 0, tries: 0 });   // 記録のキーは 定番 '0'〜'3'、変わり種 '0b'〜'3b'
   t.tries++; if (ok){ t.ok = 1; if (!t.moves || moves < t.moves) t.moves = moves; }
   const keys = Object.keys(all).sort(); while (keys.length > 800) delete all[keys.shift()];
@@ -2248,23 +2461,46 @@ function renderDaily(){                                 // ホームのカレン
   const key = todayInfo().dateKey;
   $('#cal-dot').classList.toggle('hidden', todaysSlots().every(x => slotDone(key, x.tier, x.slot)));
 }
-function openDaily(tier, slot = 0){                      // 今日のチャレンジの画面（段階ごとのタブ。変わり種が出る日は、その下に 定番／変わり種 の切り替え）
+let dummyCache = null;
+function dummyChallenge(tier){                          // 見た目の確認用：タイトルも説明も、いまある一番長いものの1.2倍の長さ（中身は、その段階の変わり種の先頭と同じ遊び方）
+  if (!dummyCache || dummyCache.lang !== S.lang){
+    let mt = 0, md = 0; for (const d of DAILY_ALL().flat()){ const c = dailyResolve(d); mt = Math.max(mt, chTitle(c).length); md = Math.max(md, chDescList(c).join('').length); }
+    dummyCache = { lang: S.lang, tl: Math.ceil(mt * 1.2), dl: Math.ceil(md * 1.2) };
+  }
+  const SYM = '★☆◆◇■□●○▲△▼▽♠♣♥♦', fill = (t, n) => { let o = t; for (let i = 0; o.length < n; i++) o += SYM[i % SYM.length]; return o.slice(0, n); };
+  const base = dailyResolve(DAILY_POOLS_B[tier][0]), c = { ...base, id: 'DUMMY', dummy: true, slot: 1, ruleTag: null, title: ['', {}], desc: [] };
+  const head = tr('【確認用】もしこれを見たら、不具合として連絡してね。'), p1 = tr('これは表示の確認用のダミーです。もしこれを見たら、不具合として連絡してね。'), say = tr('もしこれを見たら不具合として連絡してね。');
+  c.title = [fill(head, dummyCache.tl - chTitle(c).length), {}];
+  const rest = dummyCache.dl - p1.length, n1 = Math.floor(rest * 0.35), n2 = Math.floor(rest * 0.3), n3 = rest - n1 - n2;
+  const spaced = fill('', n1).split('').join(' ').slice(0, n1);                  // 空白で折り返せる並び
+  c.desc = [[p1, {}], [spaced, {}], [fill('', n2), {}], [say.repeat(Math.ceil(n3 / say.length)).slice(0, n3), {}]];
+  return c;
+}
+function openDaily(tier, slot){                          // 今日のチャレンジの画面：段階のタブ → お題の題名（1〜2つ）→ 説明の枠。選ぶと説明が出て、挑戦ボタンが青くなる
   const info = todayInfo(), slots = todaysSlots(), done = (t, sl) => slotDone(info.dateKey, t, sl), all = slots.every(x => done(x.tier, x.slot));
-  if (typeof tier !== 'number'){ const f = slots.find(x => !done(x.tier, x.slot)) || slots[0]; tier = f.tier; slot = f.slot; }
-  const has2 = slots.some(x => x.tier === tier && x.slot === 1); if (slot && !has2) slot = 0;
-  const c = todaysChallenge(tier, slot), isDone = done(tier, slot);
+  if (typeof tier !== 'number'){ const f = slots.find(x => !done(x.tier, x.slot)) || slots[0]; tier = f.tier; slot = undefined; }
+  const list = [0, 1].map(sl => { let c = todaysChallenge(tier, sl); if (!c && sl === 1 && DUMMY_B) c = dummyChallenge(tier); return c && { c, sl }; }).filter(Boolean), two = list.length > 1;
+  if (slot === undefined && list.length === 1) slot = list[0].sl;                // 1問だけの日は、最初から選んでおく
   const mark = i => { const sl = slots.filter(x => x.tier === i), n = sl.filter(x => done(x.tier, x.slot)).length; return n === sl.length && n ? ' ✓' : n ? ` ${n}/${sl.length}` : ''; };
   const tabs = DAILY_TIER_NAMES.map((nm, i) => `<button class="dtab${i === tier ? ' on' : ''}" data-t="${i}">${esc(tr(nm))}${mark(i)}</button>`).join('');
-  const subs = has2 ? `<div class="dtabs dsub">${[0, 1].map(sl => `<button class="dtab${sl === slot ? ' on' : ''}" data-sl="${sl}">${esc(tr(SLOT_NAME[sl]))}${done(tier, sl) ? ' ✓' : ''}</button>`).join('')}</div>` : '';
-  const body = c ? `<h3>${esc(chTitle(c))}</h3>${chDescHTML(c)}<p class="muted">${esc(chSettings(c))}</p>` : `<h3>${esc(tr('{t}は準備中です。', { t: tr(DAILY_TIER_NAMES[tier]) }))}</h3>`;
-  openSheet(`<div class="dsheet"><div class="dtop"><span class="dtag">${tr('今日のチャレンジ')}</span><span>${esc(info.dateLabel)}</span>${isDone ? `<span class="ddone">${tr('達成 ✓')}</span>` : ''}</div>
+  const isDone = x => !x.c.dummy && done(tier, x.sl);
+  const rowsHTML = list.map(x => `<button class="drow${x.sl === slot ? ' on' : ''}" data-sl="${x.sl}" role="option" aria-selected="${x.sl === slot}">${two ? `<span class="dkind">${esc(tr(SLOT_NAME[x.sl]))}</span>` : ''}<span class="dname">${esc(chTitle(x.c))}</span>${isDone(x) ? '<span class="dck">✓</span>' : ''}</button>`).join('');
+  const frameHTML = x => x ? `${isDone(x) ? `<p class="ddone2">${tr('達成 ✓')}</p>` : ''}${chDescHTML(x.c)}<p class="muted">${esc(chSettings(x.c))}</p>`
+    : list.length ? `<p class="dph">${tr('チャレンジを選ぶと、ここに説明が出ます。')}</p>` : `<p class="dph">${esc(tr('{t}は準備中です。', { t: tr(DAILY_TIER_NAMES[tier]) }))}</p>`;
+  let cur = list.find(x => x.sl === slot) || null;
+  openSheet(`<div class="dsheet"><div class="dtop"><span class="dtag">${tr('今日のチャレンジ')}</span><span>${esc(info.dateLabel)}</span></div>
     <p class="dintro">${tr('毎日変わるお題に挑んでみましょう！')}<b>${tr('何度でも挑戦できます。')}</b>${tr('更新は毎日午前0時（日本時間）です。')}</p>
-    <div class="dtabs">${tabs}</div>${subs}${body}${all ? `<p class="dall">${tr('今日のチャレンジを全て達成しました！共有できます。')}</p>` : ''}</div>
-    <div class="btns"><button id="sh-close">${tr('閉じる')}</button>${all ? `<button id="dl-share">${tr('共有')}</button>` : ''}${c ? `<button class="pri" id="dl-go">${tr('挑戦')}</button>` : ''}</div>`, box => {
+    <div class="dtabs">${tabs}</div><div class="dlist" role="listbox">${rowsHTML}</div><div class="dframe" id="dframe" tabindex="0">${frameHTML(cur)}</div>${all ? `<p class="dall">${tr('今日のチャレンジを全て達成しました！共有できます。')}</p>` : ''}</div>
+    <div class="btns"><button id="sh-close">${tr('閉じる')}</button>${all ? `<button id="dl-share">${tr('共有')}</button>` : ''}<button id="dl-go" class="${cur ? 'pri' : ''}"${cur ? '' : ' disabled'}>${tr('挑戦')}</button></div>`, box => {
     box.querySelector('#sh-close').addEventListener('click', closeSheet);
-    box.querySelectorAll('.dtabs:not(.dsub) .dtab').forEach(b => b.addEventListener('click', () => openDaily(Number(b.dataset.t), slot)));
-    box.querySelectorAll('.dsub .dtab').forEach(b => b.addEventListener('click', () => openDaily(tier, Number(b.dataset.sl))));
-    if (c) box.querySelector('#dl-go').addEventListener('click', () => { closeSheet(); chStart(c); });
+    box.querySelectorAll('.dtab').forEach(b => b.addEventListener('click', () => openDaily(Number(b.dataset.t))));
+    const go = box.querySelector('#dl-go'), fr = box.querySelector('#dframe');
+    box.querySelectorAll('.drow').forEach(b => b.addEventListener('click', () => {      // 選ぶ：説明を枠に出し、挑戦ボタンを青くする（画面は開き直さない）
+      cur = list.find(x => x.sl === Number(b.dataset.sl));
+      box.querySelectorAll('.drow').forEach(r => { const on = r === b; r.classList.toggle('on', on); r.setAttribute('aria-selected', on); });
+      fr.innerHTML = frameHTML(cur); fr.scrollTop = 0; go.disabled = false; go.classList.add('pri');
+    }));
+    go.addEventListener('click', () => { if (!cur) return; closeSheet(); chStart(cur.c); });
     if (all) box.querySelector('#dl-share').addEventListener('click', () => { closeSheet(); shareAllClear(info, slots); });
   });
 }
@@ -2700,9 +2936,11 @@ function renderHist(){
 }
 
 window.__game = { get G(){ return G; }, get S(){ return S; },
+  openShare, openKifu, kifuLink, cardInfoOf, openDataSheet, dummyChallenge, chTitle, chDescList,
   daily(id){ const d = DAILY_ALL().flat().find(x => x.id === id); const c = { ...dailyResolve(d), dateKey: 'test', dateLabel: '12/18' }; chStart(c); } };   // テスト用
 captureStatic(); applyLang();
 renderSetup();
+openKifuFromHash();
 })();
 </script>
 </body>
