@@ -211,6 +211,7 @@ button:disabled{opacity:.35;cursor:default}
 .modal ol{text-align:left;padding-left:26px;line-height:1.8;font-size:15px}
 .modal .btns{display:flex;gap:8px;margin-top:14px}
 .modal .btns button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:12px 6px;font-size:15px}
+.modal .btns a.pri{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:12px 6px;font-size:15px}
 .modal .btns button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .modal .primary{margin:16px 0 0}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--sub);font-size:15px}
@@ -274,6 +275,7 @@ html.nolock,html.nolock body{overflow:hidden;overscroll-behavior:none}
 .spbody .spbtn{position:relative;display:block;width:100%;border:0;background:var(--bg);color:var(--ink);text-align:left;text-decoration:none;font:inherit;font-size:14.5px;font-weight:600;line-height:1.35;padding:10px 12px}
 .spbody .spbtn:active{background:var(--press)}
 .spbtn small{display:block;margin-top:2px;color:var(--mut);font-size:11.5px;font-weight:400}
+.spbtn small.ext{color:var(--acct)}
 .spbtn .dot{position:absolute;top:10px;right:12px;width:10px;height:10px;border-radius:50%!important;background:var(--acc)}
 .spbtn:disabled{opacity:.45}
 .sprow.two>.spbtn+.spbtn{border-left:1px solid var(--line)}
@@ -1372,8 +1374,9 @@ async function parseImportText(text, defLang = 'ja'){     // 文字列（BTG1…
 // <CHANGELOG>
 const CHANGELOG = [
   { v: '2.1', d: '2026-12-20', items: [
-    '今日のチャレンジの「定番」「変わり種」の表記をやめました。1日2問は、種類の違う、重すぎない組み合わせになります（12/21から）。',
-    '設定に「更新履歴」を追加しました（いま見ている画面です）。',
+    '今日のチャレンジのお題の組み合わせ方を調整しました。',
+    '設定に更新履歴を追加しました。',
+    '一部の表示・表記を改善しました。',
   ] },
   { v: '2.0', d: '2026-12-20', items: [
     '今日のチャレンジが、各難易度で1日2問になりました。更新時間を一律で日本時間0時にしました。',
@@ -1463,6 +1466,12 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
+  "今日のチャレンジのお題の組み合わせ方を調整しました。":"Adjusted how the two challenges of the day are combined.",
+  "設定に更新履歴を追加しました。":"Added update history to the settings.",
+  "一部の表示・表記を改善しました。":"Improved some displays and wording.",
+  "※外部のフォームが開きます":"* Opens an external form",
+  "外部のフォームが開きます。よろしいですか？":"This opens an external form. Continue?",
+  "キャンセル":"Cancel",
   "【1人】":"[Solo] ",
   "【CPU】":"[CPU] ",
   "← 戻る":"← Back",
@@ -1483,8 +1492,6 @@ const EN = {
   "「今日のチャレンジ」を追加しました。イージー/ノーマル/ハード/ベリーハードの難易度ごとに用意されたミッションが、日替わりで更新されます。更新されるまで同じお題に何度でも挑戦できます。":"Added \"Today's challenge\". Missions for each level (Easy/Normal/Hard/Very Hard) change daily. You can try the same challenge as many times as you like until it changes.",
   "遊び方の説明を書き直しました。":"Rewrote the how-to-play.",
   "意図しない終了を防ぐ機能を追加しました。":"Added features to prevent accidentally leaving a game.",
-  "今日のチャレンジの「定番」「変わり種」の表記をやめました。1日2問は、種類の違う、重すぎない組み合わせになります（12/21から）。":"The \"Classic\" and \"Twist\" labels in today's challenge are gone. The two challenges of a day are now a mix of different kinds that is never too heavy (from 12/21).",
-  "設定に「更新履歴」を追加しました（いま見ている画面です）。":"Added \"Update history\" to the settings (this screen).",
   "CPUに「つよすぎ」を追加し、いちばん強いCPUを「無敵」にしました。ベスト到達点に応じて解放されます。":"Added the \"Too Strong\" CPU, and renamed the strongest CPU \"Invincible\". They unlock as your best reach grows.",
   "共有カード（画像）を追加しました。X・Blueskyでは、カード画像をコピーしてから投稿画面を開きます。":"Added share cards (images). For X and Bluesky, the card image is copied before the post screen opens.",
   "プレイ履歴と統計、けた区切り、ダークモード、英語表示に対応しました。":"Added play history and stats, digit grouping, dark mode and English.",
@@ -2067,7 +2074,7 @@ function renderSettings(){
       <div class="split auto" id="lng">${[['ja', '日本語'], ['en', 'English']].map(([v, t]) => `<button data-l="${v}" class="${S.lang === v ? 'on' : ''}"${busy ? ' disabled' : ''}>${t}</button>`).join('')}</div></div></div>
     <div class="sprow two">
       <button class="spbtn" id="sh-data"${busy ? ' disabled' : ''}>${tr('データと管理')}<small>${tr('書き出し・取り込み')}</small></button>
-      <a class="spbtn" href="${fb}" target="_blank" rel="noopener noreferrer">${tr('ご意見・不具合')}<small>${tr('外部のフォームが開きます')}</small></a>
+      <button class="spbtn" id="sh-fb">${tr('ご意見・不具合')}<small class="ext">${tr('※外部のフォームが開きます')}</small></button>
     </div>
     <div class="sprow"><button class="spbtn" id="sh-log">${tr('更新履歴')}<small>v${APP_VERSION}</small>${seenVer() !== APP_VERSION ? '<i class="dot" aria-hidden="true"></i>' : ''}</button></div>
     </div></div></div>`;
@@ -2075,6 +2082,10 @@ function renderSettings(){
   host.querySelector('#sp-back').addEventListener('click', closeSettings);
   host.querySelector('#sh-data').addEventListener('click', openDataSheet);
   host.querySelector('#sh-log').addEventListener('click', openChangelog);
+  host.querySelector('#sh-fb').addEventListener('click', () => openSheet(`<h3>${tr('ご意見・不具合')}</h3><p>${tr('外部のフォームが開きます。よろしいですか？')}</p>
+    <div class="btns"><button id="fb-no">${tr('キャンセル')}</button><a class="pri" id="fb-go" href="${fb}" target="_blank" rel="noopener noreferrer">${tr('開く')}</a></div>`, box => {
+    box.querySelector('#fb-no').addEventListener('click', closeSheet); box.querySelector('#fb-go').addEventListener('click', () => setTimeout(closeSheet, 0));
+  }));
   host.querySelector('#st-name').addEventListener('input', e => { S.myName = e.target.value.slice(0, 10); saveS(); if (!inGame()) renderPlist(); });
   host.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.t; S[k] = !S[k]; saveS();
