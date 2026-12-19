@@ -68,7 +68,7 @@ h2{font-size:15px;margin:20px 0 6px;padding-bottom:4px;border-bottom:1px solid v
 input[type=number],input[type=text]{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:9px 8px;background:var(--bg);width:64px;text-align:center}
 input[type=text]{width:100%;text-align:left}
 input#start{width:160px;text-align:right}
-input#myname{width:150px;text-align:right}
+input#st-name{width:100%;box-sizing:border-box;margin-top:8px}
 input:disabled{background:var(--sub);color:var(--mut)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 4px;border-bottom:1px solid var(--sub)}
 .row .lb{font-size:15px;flex:1;min-width:0}
@@ -298,8 +298,6 @@ button:disabled{opacity:.35;cursor:default}
   <h2>プレイヤー</h2>
   <div class="split" id="modes"><button data-mode="solo">1人で練習</button><button data-mode="cpu">CPU対戦</button><button data-mode="vs">誰かと対戦</button></div>
   <div class="row"><span class="lb" id="count-label">人数</span><span class="cnt"><input type="number" id="n-count" inputmode="numeric"> 人</span></div>
-  <div class="row" id="myname-row"><span class="lb">あなたの名前<small>1人・CPU対戦で、名前を入れていないときに使います</small></span>
-    <input type="text" id="myname" maxlength="10" autocomplete="off" autocorrect="off" spellcheck="false"></div>
   <details id="pdet"><summary>名前・ライフ</summary><div id="plist"></div></details>
   <div class="row stack" id="cpu-row"><div class="lb">CPUの強さ（全員に設定）<small id="cpu-help"></small></div>
     <div class="split" data-seg="cpuAll"><button data-v="easy">よわい</button><button data-v="normal">ふつう</button><button data-v="hard">つよい</button><button data-v="xhard">つよすぎ</button><button data-v="max">無敵</button></div></div>
@@ -628,12 +626,12 @@ const PRED_INFO = {                                         // 条件ごとの�
   pal7:    ['7桁以上の回文素数', '前から読んでも後ろから読んでも同じになる、7桁以上の素数（例：1003001、1008001）', null],
   mers131071: ['131071以上のメルセンヌ素数', '2のべき乗より1小さい素数（例：131071、524287、2147483647）', null],
   pal5:    ['5桁以上の回文素数', '前から読んでも後ろから読んでも同じになる、5桁以上の素数（例：10301、10501）', null],
-  emirp:   ['エマープ', '逆から読むと別の素数になる素数（例：13は31、17は71）', '前後が同じ数（回文）は含みません。'],
+  emirp:   ['エマープ', '逆から読むと別の素数になる素数（例：13、17、31）', '前後が同じ数（回文）は含みません。'],
   mers:    ['メルセンヌ素数', '2のべき乗より1小さい素数（例：31、127、8191）', '31以上です。'],
   mers127: ['127以上のメルセンヌ素数', '2のべき乗より1小さい素数（例：127、8191、131071）', null],
   mers8191:['8191以上のメルセンヌ素数', '2のべき乗より1小さい素数（例：8191、131071、524287）', null],
-  safe:    ['安全素数', '2q+1の形（qも素数）で表せる素数（例：23＝2×11+1、47、59）', null],
-  sg:      ['ソフィー・ジェルマン素数', '2倍して1を足した数も素数になる素数（例：23は47も素数、29、41）', null],
+  safe:    ['安全素数', '2q+1の形（qも素数）で表せる素数（例：7、11、23）', null],
+  sg:      ['ソフィー・ジェルマン素数', '2倍して1を足した数も素数になる素数（例：11、23、29）', null],
   digp:    ['全桁が素数の素数', '2桁以上で、すべての桁が2・3・5・7のどれかである素数（例：23、37、223、227）', null],
   n2p1:    ['n²+1型の素数', 'ある整数の2乗に1を足した形の素数（例：5＝2²+1、17、37、101）', '5以上です。'],
   end3    : ['末尾が3の素数', '一の位が3の素数（例：3、13、23）', null],
@@ -737,10 +735,10 @@ const SMALL_DEF = '「言える中で最小の素数」は、言える範囲（�
 const LARGE_DEF = '「言える中で最大の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番大きいものです。例：前の数が7なら13。';
 const SMALL_DEF_R = '「言える中で最小の素数」は、言える範囲の素数のうち、一番小さいものです。', LARGE_DEF_R = '「言える中で最大の素数」は、言える範囲の素数のうち、一番大きいものです。';             // 範囲が変わるルール用
 const SMALL_DEF_D = '「言える中で最小の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番小さいものです。', LARGE_DEF_D = '「言える中で最大の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番大きいものです。';   // 2pルール用
-const BAND_DEF_S = '「小さめの素数」とは、言える素数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）';
-const BAND_DEF_L = '「大きめの素数」とは、言える素数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）';
-const BAND_DEF_SD = '「小さめの数」とは、言える数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）';
-const BAND_DEF_LD = '「大きめの数」とは、言える数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）';
+const BAND_DEF_S = '今回の「小さめの素数」は、言える素数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）';
+const BAND_DEF_L = '今回の「大きめの素数」は、言える素数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）';
+const BAND_DEF_SD = '今回の「小さめの数」は、言える数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）';
+const BAND_DEF_LD = '今回の「大きめの数」は、言える数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）';
 const SAY_TRIVIA = {                                    // 「〇を言おう」の小ネタ（言う数 → 一言。数が決まっているお題だけ）
   59: '59は、小さい方から数えて17番目の素数です。',
   73: '73は21番目の素数で、逆から読んだ37は12番目の素数です。（21＝7×3）',
@@ -808,10 +806,9 @@ function dailyTexts(d){                                 // 題名と説明（日
                    : [['間に素数がない、差が{g}以上の2つ組を言おう！', v], [['続けて言った2つの素数の間に素数が1つもなく、差が{g}以上（例：{a}と{b}）になれば達成です。間にパスやミスが入ると、数え直しです。', v]]];
     }
     case 'tuple': {
-      const tr3 = d.k === 3, v = { n, s: d.span, ex: tr3 ? '5・7・11、7・11・13、11・13・17' : '5・7・11・13、11・13・17・19、101・103・107・109' };
-      const title = tr3 ? (n > 1 ? ['三つ子素数を{n}組言おう！', v] : ['三つ子素数を言おう！', v]) : (n > 1 ? ['四つ子素数を{n}組言おう！', v] : ['四つ子素数を言おう！', v]);
-      return [title, [[tr3 ? '「三つ子素数」とは、続けて言った3つの素数で、いちばん大きい数といちばん小さい数の差が{s}以内のものです。（例：{ex}）' : '「四つ子素数」とは、続けて言った4つの素数で、いちばん大きい数といちばん小さい数の差が{s}以内のものです。（例：{ex}）', v]]
-        .concat(n > 1 ? [['組を合計{n}回つくれば達成です。1つの数は1つの組にしか使えません。間にパスやミスが入ると、数え直しです。', v]] : [['この組をつくれば達成です。間にパスやミスが入ると、数え直しです。', v]])];
+      const tr3 = d.k === 3, v = { n, s: d.span, k: d.k, ex: tr3 ? '5・7・11' : '5・7・11・13' };
+      return n > 1 ? [['差が{s}以下の素数の{k}つ組を{n}回言おう！', v], [['続けて言った{k}つの素数について、いちばん大きい数といちばん小さい数の差が{s}以下（例：{ex}）になる組を、合計{n}回つくれば達成です。1つの数は1つの組にしか使えません。間にパスやミスが入ると、数え直しです。', v]]]
+                   : [['差が{s}以下の素数の{k}つ組を言おう！', v], [['続けて言った{k}つの素数について、いちばん大きい数といちばん小さい数の差が{s}以下（例：{ex}）になれば達成です。間にパスやミスが入ると、数え直しです。', v]]];
     }
     case 'pred': {
       const info = PRED_INFO[d.pred], sg = { pk: d.pred, form: 'sg', n }, pl = { pk: d.pred, form: 'pl', n };
@@ -902,7 +899,7 @@ const DAILY_POOL_B1 = [      // ノーマル（変わり種）
   Q('reach', 2000, 20, { rule: R3 }), Q('count', 12, 30, { rule: R2 }), Q('count', 15, 10, { rule: RB }), Q('streakL', 3, 50, { rule: RC_ }),
   Q('reach', 1000, 25, { rule: RD }), Q('count', 12, 50, { rule: RV }),
   // ---- 追加（新しい型・ルール） ----
-  T3(2, 20), T3(3, 100, M('h0')), G(10, 2, 100), G(14, 2, 100, { hints: 3 }), D(100, 2, 150), P('has7', 5, 50), P('has3', 5, 50, M('t15')), P('end3', 5, 20), P('end9', 5, 20),
+  T3(1, 100), T3(2, 100, M('h0')), G(10, 2, 100), G(14, 2, 100, { hints: 3 }), D(100, 2, 150), P('has7', 5, 50), P('has3', 5, 50, M('t15')), P('end3', 5, 20), P('end9', 5, 20),
   P('beg9', 3, 50), P('beg5', 3, 20), P('two1', 3, 50), P('two7', 3, 100), P('both37', 3, 20), P('both13', 4, 20, M('h0')), PS('has7', 3, 50),
   Q('say', 257, 2), Q('say', 8191, 500), Q('reach', 20000, 100, { rule: R10 }), Q('count', 8, 20, { rule: R10 }),
 ];
@@ -917,7 +914,7 @@ const DAILY_POOL_B2 = [      // ハード（変わり種）
   W(['xhard'], M('p0')), W(['hard', 'hard', 'hard'], H5), W(['xhard', 'xhard'], { hints: 3, lives: 5 }),
   P('end6', 5, 20, { rule: R2, ...M('h0') }), P('end4', 5, 50, { rule: R2 }), Q('reach', 3000, 50, { rule: RV }), Q('count', 12, 200, { rule: RA }),
   // ---- 追加（新しい型・ルール） ----
-  T3(4, 100, H5), T4(1, 100, H5), T4(2, 1000, { hints: 3, lives: 5 }), G(14, 3, 1000, H5), G(20, 2, 1000, { hints: 3 }), D(100, 3, 1000, M('h0')),
+  T3(3, 1000, H5), T4(1, 1000, H5), T4(1, 10000, { hints: 3, lives: 5 }), G(14, 3, 1000, H5), G(20, 2, 1000, { hints: 3 }), D(100, 3, 1000, M('h0')),
   P('has7', 8, 1000, M('h0')), P('end3', 8, 1000), P('end9', 8, 1000, M('t15')), P('beg9', 4, 1000), P('two9', 4, 500), P('two7', 5, 500, M('h0')),
   P('both79', 4, 200), P('both37', 6, 1000, M('h0')), P('both17', 5, 1000), Q('say', 65521, 1000, M('h0')), Q('say', 131071, 1000),
   Q('reach', 10000000, 100, { rule: R10, ...M('h0') }), Q('count', 12, 200, { rule: R10 }),
@@ -925,7 +922,7 @@ const DAILY_POOL_B2 = [      // ハード（変わり種）
 const DAILY_POOL_B3 = [      // ベリーハード（変わり種）
   PS('pal5', 4, 10000, M('h0')), P('pal7', 4, 1000000, { ...M('h0'), vary: false }), PS('emirp', 6, 100000, M('h0', 't15')),
   PS('safe', 4, 100000000, M('h0')), PS('sg', 4, 10000000, M('h0', 't15')), P('z1', 8, 100000000, M('h0')), P('digp', 12, 1000, M('h0')), PS('digp', 5, 100000, M('h0')), P('n2p1', 6, 1000000, M('h0')),
-  D(2, 3, 100000000, M('h0')), D(4, 3, 1000000, M('h0', 't15')), D(6, 3, 1000000000, M('h0')),
+  D(2, 3, 1000000, M('h0')), D(4, 3, 1000000, M('h0', 't15')), D(6, 3, 1000000, M('h0')),
   Q('say', 999999937, 1000000, M('h0')), Q('say', 1000003, 1000), Q('say', 4294967291, 1000000, M('h0')),
   Q('reach', 1000000000000, 1000, { slack: 1, ...M('h0') }), Q('reach', 1000000000000000, 1000000, M('h0', 'l1')), Q('reach', 10000000000, 100, M('l1', 'h0', 't15')),
   Q('count', 50, 100, M('h0', 't15')), C('count', 25, 1000000, M('h0', 't15')),
@@ -933,7 +930,7 @@ const DAILY_POOL_B3 = [      // ベリーハード（変わり種）
   W(['xhard'], M('h0', 'l1')), W(['xhard', 'xhard', 'xhard'], M('h0')), W(['hard', 'hard', 'hard', 'hard'], M('h0', 't15')),
   P('end2', 6, 50, { rule: R2, ...M('h0') }), P('end4', 6, 1000, { rule: R2, ...M('h0') }), Q('count', 15, 100, { rule: RV, ...M('h0') }), P('emirp', 6, 100, { rule: RV, ...M('h0') }),
   // ---- 追加（新しい型・ルール）。ひっかけ（三つ子・四つ子・隙間）はヒント多め ----
-  T3(5, 10000, H5), T4(2, 10000, { hints: 3, lives: 5 }), T4(3, 100000, H5), G(30, 2, 1000, { hints: 3 }), G(20, 3, 10000, H5), D(100, 4, 100000, M('h0')),
+  T3(3, 1000000, H5), T4(1, 1000000, { hints: 3, lives: 5 }), T4(2, 1000000, H5), G(30, 2, 1000, { hints: 3 }), G(20, 3, 10000, H5), D(100, 4, 100000, M('h0')),
   P('two7', 8, 1000, M('h0')), P('beg9', 6, 10000, M('h0')), P('both79', 8, 1000, M('h0')), PS('has7', 6, 1000, M('h0')),
   Q('say', 998244353, 100000, M('h0')), Q('reach', 1000000000, 1000, { rule: R10, ...M('h0') }), Q('count', 15, 500, { rule: R10, ...M('h0') }),
   Q('count', 8, 1000000, { rule: RG, ...M('h0') }), P('emirp', 4, 1000000, { rule: RG, hints: 3, vary: false }), P('end1', 6, 1000000, { rule: RG, hints: 2 }), P('has7', 8, 1000000, { rule: RG, ...M('h0') }),
@@ -1261,7 +1258,7 @@ async function streamBytes(bytes, stream, cap = 16 * 1024 * 1024){
   for (;;){ const { done, value } = await reader.read(); if (done) break; total += value.length; if (total > cap) throw new Error('too big'); chunks.push(value); }
   const out = new Uint8Array(total); let o = 0; for (const c of chunks){ out.set(c, o); o += c.length; } return out;
 }
-async function packText(text, tag = 'BTG1'){               // JSON の文字列 → 「BTG1…」の文字列（棋譜は 'BTK1'）
+async function packText(text, tag = 'BTG1'){               // JSON の文字列 → 「BTG1…」の文字列（素譜は 'BTK1'）
   const raw = new TextEncoder().encode(text); let mode = '0', bytes = raw;
   if (typeof CompressionStream === 'function'){ try { bytes = await streamBytes(raw, new CompressionStream('deflate-raw')); mode = '1'; } catch(e){ bytes = raw; mode = '0'; } }
   const head = tag + mode + b62enc(bytes); return head + checkOf(head);
@@ -1277,9 +1274,9 @@ async function unpackText(str, tag = 'BTG1'){                          // 「BTG
   } catch(e){ return { ok: false, error: typeof DecompressionStream === 'function' ? 'json' : 'zip' }; }
 }
 
-/* ---- 棋譜（試合の全手）：リンクの「#k=BTK1…」に入れる。名前は、載せると選んだときだけ入れる。開く側は、中身を疑って全部検査する ---- */
+/* ---- 素譜（試合の全手）：リンクの「#k=BTK1…」に入れる。名前は、載せると選んだときだけ入れる。開く側は、中身を疑って全部検査する ---- */
 const KIFU_CODE = { ok: 'o', small: 's', big: 'b', composite: 'c', timeout: 't', pass: 'p' }, KIFU_REASON = { o: 'ok', s: 'small', b: 'big', c: 'composite', t: 'timeout', p: 'pass' };
-const KIFU_MAX = 3600;                                   // リンクに入れる文字列の長さの上限（これより長い試合は、リンクにしない）
+const KIFU_MAX = 3600;                                   // リンクに入れる文字列の長さの上限（これより長い試合は、最初と最後だけ残して中盤を省く）
 const kifuEncode = k => packText(JSON.stringify(k), 'BTK1');
 async function kifuDecode(str){                          // → { ok:true, k:{ s, m, tm, li, lv, P:[{c,n}], L:[{reset}|{p,r,n}] } } ／ { ok:false, error }
   const u = await unpackText(str, 'BTK1'); if (!u.ok) return u;
@@ -1293,6 +1290,7 @@ async function kifuDecode(str){                          // → { ok:true, k:{ s
   for (const e of o.L){
     if (!Array.isArray(e)) return bad;
     if (e[0] === -1){ L.push({ reset: true }); continue; }
+    if (e[0] === -2){ if (!Number.isInteger(e[1]) || e[1] < 1 || e[1] > 100000 || L.some(q => q.omit)) return bad; L.push({ omit: e[1] }); continue; }     // 長い試合：中盤を省いた印（省いた手数）
     if (!Number.isInteger(e[0]) || e[0] < 0 || e[0] >= P.length || !KIFU_REASON[e[1]]) return bad;
     const r = KIFU_REASON[e[1]], has = e[2] !== undefined && e[2] !== null;
     if (has && !BIGSTR.test(String(e[2]))) return bad;
@@ -1368,6 +1366,14 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
+  "差が{s}以下の素数の{k}つ組を{n}回言おう！":"Say {k} primes within a range of {s} or less, {n} times!",
+  "差が{s}以下の素数の{k}つ組を言おう！":"Say {k} primes within a range of {s} or less!",
+  "続けて言った{k}つの素数について、いちばん大きい数といちばん小さい数の差が{s}以下（例：{ex}）になる組を、合計{n}回つくれば達成です。1つの数は1つの組にしか使えません。間にパスやミスが入ると、数え直しです。":"Make {n} groups in total, where {k} primes you say in a row have a difference of {s} or less between the largest and the smallest (e.g. {ex}). A number can be used in only one group. A pass or a mistake in between resets the count.",
+  "続けて言った{k}つの素数について、いちばん大きい数といちばん小さい数の差が{s}以下（例：{ex}）になれば達成です。間にパスやミスが入ると、数え直しです。":"Complete the challenge when {k} primes you say in a row have a difference of {s} or less between the largest and the smallest (e.g. {ex}). A pass or a mistake in between resets it.",
+  "手数が多いので、中盤を省いて、最初と最後だけを入れます":"Too many moves for a link, so the middle is left out and only the beginning and the end are included",
+  "（中盤の{n}手は省略されています）":"(The middle {n} moves are left out)",
+  "⋯ 中盤の{n}手は省略 ⋯":"⋯ {n} moves in the middle left out ⋯",
+  "1人で練習・CPU対戦・今日のチャレンジで使います。誰かと対戦では、対戦ごとに名前を入れます。":"Used in solo practice, vs. CPU and the daily challenge. In \"Vs. friends\" you enter names for each game.",
   "チャレンジを選ぶと、ここに説明が出ます。":"Pick a challenge and its description will appear here.",
   "【確認用】もしこれを見たら、不具合として連絡してね。":"[Test] If you see this, please report it as a bug.",
   "これは表示の確認用のダミーです。もしこれを見たら、不具合として連絡してね。":"This is a dummy for checking the display. If you see this, please report it as a bug.",
@@ -1376,13 +1382,13 @@ const EN = {
   "対戦者の名前を載せる":"Show player names",
   "全員の到達点を載せる":"Show everyone's reach",
   "OFFなら、1位だけ載せます":"If off, only 1st place is shown",
-  "棋譜のリンクをつける":"Add a game-record link",
+  "素譜のリンクをつける":"Add a game-record link",
   "手数が多すぎて、リンクにできませんでした":"Too many moves to make a link",
   "リンクを開くと、この試合の全手を順に見られます":"Opening the link shows every move of this game in order",
-  "棋譜":"Game record",
+  "素譜":"Game record",
   "これは、リンクで共有された試合の記録です。あなたの記録には影響しません。":"This is a game record shared by link. It does not affect your own records.",
   "このゲームで遊ぶ":"Play this game",
-  "棋譜を読み込めませんでした。リンクが途中で切れているかもしれません":"Could not load the game record. The link may have been cut off.",
+  "素譜を読み込めませんでした。リンクが途中で切れているかもしれません":"Could not load the game record. The link may have been cut off.",
   "最初の数：{s}":"Start number: {s}",
   "文字列が途中で欠けているか、書き換わっているようです。コピーし直してください（おわりの6文字までそろっているか確かめてください）":"The text looks truncated or altered. Please copy it again (make sure the last 6 characters are included).",
   "この端末のブラウザでは、この文字列を読み込めません。ブラウザを新しくするか、別の端末でお試しください":"This browser can't read this text. Try updating the browser or using another device.",
@@ -1437,18 +1443,10 @@ const EN = {
   '数字の1と7を両方含む素数（例：17、71、107）':"a prime that contains both the digits 1 and 7 (e.g. 17, 71, 107)",
   '7と9を両方含む素数':"prime containing both 7 and 9",
   '数字の7と9を両方含む素数（例：79、97、179）':"a prime that contains both the digits 7 and 9 (e.g. 79, 97, 179)",
-  '間に素数がない、差が{g}以上の2つ組を{n}回言おう！':"Say a pair of primes with no prime between them and a gap of at least {g}, {n} times!",
-  '間に素数がない、差が{g}以上の2つ組を言おう！':"Say a pair of primes with no prime between them and a gap of at least {g}!",
+  '間に素数がない、差が{g}以上の2つ組を{n}回言おう！':"Say a pair of neighboring primes {g}+ apart, {n} times!",
+  '間に素数がない、差が{g}以上の2つ組を言おう！':"Say a pair of neighboring primes {g}+ apart!",
   '続けて言った2つの素数の間に素数が1つもなく、差が{g}以上（例：{a}と{b}）になる組を、合計{n}回つくれば達成です。間にパスやミスが入ると、数え直しです。':"Make {n} pairs in total: two primes said one after the other, with no prime between them and a difference of at least {g} (e.g. {a} and {b}). A pass or a miss in between resets the count.",
   '続けて言った2つの素数の間に素数が1つもなく、差が{g}以上（例：{a}と{b}）になれば達成です。間にパスやミスが入ると、数え直しです。':"Say two primes one after the other with no prime between them and a difference of at least {g} (e.g. {a} and {b}). A pass or a miss in between resets the count.",
-  '三つ子素数を{n}組言おう！':"Say {n} prime triplets!",
-  '三つ子素数を言おう！':"Say a prime triplet!",
-  '四つ子素数を{n}組言おう！':"Say {n} prime quadruplets!",
-  '四つ子素数を言おう！':"Say a prime quadruplet!",
-  '「三つ子素数」とは、続けて言った3つの素数で、いちばん大きい数といちばん小さい数の差が{s}以内のものです。（例：{ex}）':"A \"prime triplet\" is three primes said one after another whose largest and smallest differ by at most {s}. (Examples: {ex})",
-  '「四つ子素数」とは、続けて言った4つの素数で、いちばん大きい数といちばん小さい数の差が{s}以内のものです。（例：{ex}）':"A \"prime quadruplet\" is four primes said one after another whose largest and smallest differ by at most {s}. (Examples: {ex})",
-  '組を合計{n}回つくれば達成です。1つの数は1つの組にしか使えません。間にパスやミスが入ると、数え直しです。':"Make {n} such groups in total. Each number can be used in only one group. A pass or a miss in between resets the count.",
-  'この組をつくれば達成です。間にパスやミスが入ると、数え直しです。':"Make such a group to complete the challenge. A pass or a miss in between resets the count.",
   '59は、小さい方から数えて17番目の素数です。':"59 is the 17th prime.",
   '73は21番目の素数で、逆から読んだ37は12番目の素数です。（21＝7×3）':"73 is the 21st prime, and its reversal 37 is the 12th prime. (21 = 7×3)",
   '97は、2桁でいちばん大きい素数です。':"97 is the largest two-digit prime.",
@@ -1477,10 +1475,10 @@ const EN = {
   '4294967291は、2の32乗より小さい素数のうち、いちばん大きいものです。':"4294967291 is the largest prime below 2^32.",
   '定番':'Classic', '変わり種':'Twist',
   '小さめ（{x}倍まで）：{a} 〜 {b}':'Smallish (up to {x}×): {a} – {b}', '大きめ（{x}倍から）：{a} 〜 {b}':'Largish (from {x}×): {a} – {b}',
-  '「小さめの素数」とは、言える素数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）':'A "smallish prime" is an allowed prime up to {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
-  '「大きめの素数」とは、言える素数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）':'A "largish prime" is an allowed prime at least {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
-  '「小さめの数」とは、言える数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）':'A "smallish number" is an allowed number up to {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
-  '「大きめの数」とは、言える数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）':'A "largish number" is an allowed number at least {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
+  '今回の「小さめの素数」は、言える素数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）':'In this challenge, a "smallish prime" is an allowed prime up to {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
+  '今回の「大きめの素数」は、言える素数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）':'In this challenge, a "largish prime" is an allowed prime at least {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
+  '今回の「小さめの数」は、言える数のうち、前の数の{x}倍以下のものです。（例：前の数が{pv}なら、{a}〜{b}）':'In this challenge, a "smallish number" is an allowed number up to {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
+  '今回の「大きめの数」は、言える数のうち、前の数の{x}倍以上のものです。（例：前の数が{pv}なら、{a}〜{b}）':'In this challenge, a "largish number" is an allowed number at least {x} times the previous number. (Example: if the previous number is {pv}: {a}–{b}.)',
   'ここまで進んでもうまくいかないときは、やり直したほうが早いかもしれません。何度でも挑戦できます。':'If it isn\'t going well by now, restarting may be quicker. You can try as many times as you like.',
   '小さめの素数を{n}回言おう！':'Say a smallish prime {n} times!',
   '小さめの数を{n}回言おう！':'Say a smallish number {n} times!',
@@ -1529,7 +1527,6 @@ const EN = {
   'ソフィー・ジェルマン素数':'Sophie Germain prime',
   'n²+1型':'n²+1 prime',
   'あなたの名前':'Your name',
-  '1人・CPU対戦で、名前を入れていないときに使います':'Used in solo and CPU games when no name is entered',
   '記録しない':'Don\'t record',
   'この1回だけ、ベスト・統計・履歴に残さず、CPUの解放も進めません':'For this game only: no best, stats or history, and no CPU unlocks',
   '記録なし':'Not recorded',
@@ -1595,7 +1592,7 @@ const EN = {
   'けた区切り':'Digit grouping', '大きな数を「,」で区切って読みやすくします':'Separate large numbers with "," to make them easier to read', 'なし':'Off', '3けた':'3 digits', '4けた':'4 digits',
   '言語':'Language', '言語を切り替えます（対戦中は変更できません）':'Switch the language (not available during a game)', '閉じる':'Close',
   /* ---- デイリーチャレンジ ---- */
-  '今日のチャレンジ':"Today\'s challenge", '挑戦':'Play', '達成 ✓':'Done ✓', '（最初の数：{s}）':' (starting number: {s})',
+  '今日のチャレンジ':"Today\'s challenge", '挑戦':'Play', '達成 ✓':'Done ✓', '（最初の数：{s}）':' (start: {s})',
   'ライフ{l}・ヒント{h}回・1手{t}秒':'Lives {l} · Hints {h} · {t} s per move',
   '達成！':'Challenge complete!', '残念！':'Not this time', '今回は届きませんでした。何度でも挑戦できます。':'You did not make it this time. You can try as many times as you like.',
   'デイリーチャレンジ':'Daily challenge', 'お題':'Challenge',
@@ -1605,10 +1602,10 @@ const EN = {
   'イージー':'Easy', 'ノーマル':'Normal', 'ハード':'Hard', 'ベリーハード':'Very Hard',
   'CPU（{lv}）と戦って勝とう！':'Beat a CPU ({lv})!', '{c}人のCPU（{lv}）と同時に戦って勝とう！':'Beat {c} CPUs ({lv}) at the same time!',
   'ライフがなくなると脱落します。最後まで残れば勝ちです。':'You are out when your lives run out. Be the last one standing to win.',
-  '言える中で最小の素数を{n}回言おう！':'Say the smallest prime you are allowed to say, {n} times!', '言える中で最大の素数を{n}回言おう！':'Say the largest prime you are allowed to say, {n} times!',
-  '言える中で最小の素数を{n}回連続で言おう！':'Say the smallest prime you are allowed to say, {n} times in a row!', '言える中で最大の素数を{n}回連続で言おう！':'Say the largest prime you are allowed to say, {n} times in a row!',
-  '「言える中で最小の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番小さいものです。例：前の数が7なら11。':'"The smallest prime you are allowed to say" is the smallest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 11.',
-  '「言える中で最大の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番大きいものです。例：前の数が7なら13。':'"The largest prime you are allowed to say" is the largest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 13.',
+  '言える中で最小の素数を{n}回言おう！':'Say the smallest allowed prime {n} times!', '言える中で最大の素数を{n}回言おう！':'Say the largest allowed prime {n} times!',
+  '言える中で最小の素数を{n}回連続で言おう！':'Say the smallest allowed prime {n} times in a row!', '言える中で最大の素数を{n}回連続で言おう！':'Say the largest allowed prime {n} times in a row!',
+  '「言える中で最小の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番小さいものです。例：前の数が7なら11。':'"The smallest allowed prime" is the smallest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 11.',
+  '「言える中で最大の素数」は、言える範囲（前の数より大きく、2倍より小さい）の素数のうち、一番大きいものです。例：前の数が7なら13。':'"The largest allowed prime" is the largest prime in the allowed range (more than the previous number, less than double it). Example: if the previous number is 7, it is 13.',
   '合計{n}回言えば達成です。':'Say it {n} times in total to complete the challenge.',
   '自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'Say it {n} times in a row on your own turns to complete the challenge. Saying a different number or making a mistake resets the count.',
   '{n}を超えよう！':'Go beyond {n}!', '{n}より大きい数を言えば、その瞬間に達成です。':'Say a number greater than {n} to complete the challenge instantly.',
@@ -1627,12 +1624,12 @@ const EN = {
   '{p}を自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'Say {n} {p} in a row on your own turns to complete the challenge. Saying a different number or making a mistake resets the count.',
   '範囲外の数はミスになり、範囲のガイドと警告も出ません。':'Numbers out of range count as mistakes, and there is no range guide or warning.', 'パスは使えません。':'Passing is not allowed.',
   // 特殊ルール
-  '言える中で最小の数を{n}回言おう！':'Say the smallest number you are allowed to say, {n} times!', '言える中で最大の数を{n}回言おう！':'Say the largest number you are allowed to say, {n} times!',
-  '言える中で最小の数を{n}回連続で言おう！':'Say the smallest number you are allowed to say, {n} times in a row!', '言える中で最大の数を{n}回連続で言おう！':'Say the largest number you are allowed to say, {n} times in a row!',
-  '「言える中で最小の素数」は、言える範囲の素数のうち、一番小さいものです。':'"The smallest prime you are allowed to say" is the smallest prime in the allowed range.',
-  '「言える中で最大の素数」は、言える範囲の素数のうち、一番大きいものです。':'"The largest prime you are allowed to say" is the largest prime in the allowed range.',
-  '「言える中で最小の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番小さいものです。':'"The smallest number you are allowed to say" is the smallest correct number (of the form {m}p) in the allowed range.',
-  '「言える中で最大の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番大きいものです。':'"The largest number you are allowed to say" is the largest correct number (of the form {m}p) in the allowed range.',
+  '言える中で最小の数を{n}回言おう！':'Say the smallest allowed number {n} times!', '言える中で最大の数を{n}回言おう！':'Say the largest allowed number {n} times!',
+  '言える中で最小の数を{n}回連続で言おう！':'Say the smallest allowed number {n} times in a row!', '言える中で最大の数を{n}回連続で言おう！':'Say the largest allowed number {n} times in a row!',
+  '「言える中で最小の素数」は、言える範囲の素数のうち、一番小さいものです。':'"The smallest allowed prime" is the smallest prime in the allowed range.',
+  '「言える中で最大の素数」は、言える範囲の素数のうち、一番大きいものです。':'"The largest allowed prime" is the largest prime in the allowed range.',
+  '「言える中で最小の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番小さいものです。':'"The smallest allowed number" is the smallest correct number (of the form {m}p) in the allowed range.',
+  '「言える中で最大の数」は、言える範囲で正解になる数（{m}p の形）のうち、一番大きいものです。':'"The largest allowed number" is the largest correct number (of the form {m}p) in the allowed range.',
   '【{m}pルール】':'[{m}p rule] ', '【範囲 {a}〜{b}倍】':'[Range ×{a}–×{b}] ', '【エマープ反転】':'[Emirp reversal] ',
   '素数の代わりに**素数の{m}倍**をつなげていく特殊ルールです。':'A special rule: instead of primes, chain **{m} times a prime**.', '（例：前の数が{x}なら、{y}と{z}が言えます）':'(Example: if the previous number is {x}, you can say {y} or {z}.)',
   '言える範囲は、前の数より大きく、前の数の{b}倍より小さい数です。（例：前の数が100なら、{x}〜{y}）':'The allowed range is more than the previous number and less than {b} times it. (Example: if the previous number is 100, {x}–{y}.)',
@@ -1647,18 +1644,18 @@ const EN = {
   '0を含む素数':'prime containing 0', '末尾が1の素数':'prime ending in 1', '末尾が7の素数':'prime ending in 7', '4n+1型の素数':'prime of the form 4n+1',
   '回文素数':'palindromic prime', '3桁以上の回文素数':'palindromic prime with 3+ digits', '5桁以上の回文素数':'palindromic prime with 5+ digits', 'エマープ':'emirp',
   'メルセンヌ素数':'Mersenne prime', '127以上のメルセンヌ素数':'Mersenne prime of 127 or more', '8191以上のメルセンヌ素数':'Mersenne prime of 8191 or more',
-  '安全素数':'safe prime', 'ソフィー・ジェルマン素数':'Sophie Germain prime', '全桁が素数の素数':'prime made only of the digits 2, 3, 5 and 7', 'n²+1型の素数':'prime of the form n²+1', '0を含み末尾が1の素数':'prime containing 0 and ending in 1', '末尾が2の数':'number ending in 2', '末尾が4の数':'number ending in 4', '末尾が6の数':'number ending in 6', '末尾が8の数':'number ending in 8',
+  '安全素数':'safe prime', 'ソフィー・ジェルマン素数':'Sophie Germain prime', '全桁が素数の素数':'prime with only the digits 2, 3, 5, 7', 'n²+1型の素数':'prime of the form n²+1', '0を含み末尾が1の素数':'prime containing 0 and ending in 1', '末尾が2の数':'number ending in 2', '末尾が4の数':'number ending in 4', '末尾が6の数':'number ending in 6', '末尾が8の数':'number ending in 8',
   '数字の0を含む素数（例：101、307）':'a prime that contains the digit 0 (e.g. 101, 307)', '一の位が1の素数（例：11、31、41）':'a prime whose last digit is 1 (e.g. 11, 31, 41)',
   '一の位が7の素数（例：7、17、37）':'a prime whose last digit is 7 (e.g. 7, 17, 37)', '4で割ると1余る素数（例：5、13、17）':'a prime that leaves remainder 1 when divided by 4 (e.g. 5, 13, 17)',
   '前から読んでも後ろから読んでも同じになる、2桁以上の素数（例：11、101、131）':'a prime with 2 or more digits that reads the same forwards and backwards (e.g. 11, 101, 131)',
   '前から読んでも後ろから読んでも同じになる、3桁以上の素数（例：101、131、151）':'a prime with 3 or more digits that reads the same forwards and backwards (e.g. 101, 131, 151)',
   '前から読んでも後ろから読んでも同じになる、5桁以上の素数（例：10301、10501）':'a prime with 5 or more digits that reads the same forwards and backwards (e.g. 10301, 10501)',
-  '逆から読むと別の素数になる素数（例：13は31、17は71）':'a prime that becomes a different prime when its digits are reversed (e.g. 13 and 31, 17 and 71)',
+  '逆から読むと別の素数になる素数（例：13、17、31）':'a prime that becomes a different prime when its digits are reversed (e.g. 13, 17, 31)',
   '2のべき乗より1小さい素数（例：31、127、8191）':'a prime that is one less than a power of 2 (e.g. 31, 127, 8191)',
   '2のべき乗より1小さい素数（例：127、8191、131071）':'a prime that is one less than a power of 2 (e.g. 127, 8191, 131071)',
   '2のべき乗より1小さい素数（例：8191、131071、524287）':'a prime that is one less than a power of 2 (e.g. 8191, 131071, 524287)',
-  '2q+1の形（qも素数）で表せる素数（例：23＝2×11+1、47、59）':'a prime of the form 2q+1 where q is also prime (e.g. 23 = 2×11+1, 47, 59)',
-  '2倍して1を足した数も素数になる素数（例：23は47も素数、29、41）':'a prime p for which 2p+1 is also prime (e.g. 23, since 47 is prime; 29, 41)',
+  '2q+1の形（qも素数）で表せる素数（例：7、11、23）':'a prime of the form 2q+1 where q is also prime (e.g. 7, 11, 23)',
+  '2倍して1を足した数も素数になる素数（例：11、23、29）':'a prime p for which 2p+1 is also prime (e.g. 11, 23, 29)',
   '2桁以上で、すべての桁が2・3・5・7のどれかである素数（例：23、37、223、227）':'a prime with 2 or more digits, every digit being 2, 3, 5 or 7 (e.g. 23, 37, 223, 227)',
   'ある整数の2乗に1を足した形の素数（例：5＝2²+1、17、37、101）':'a prime that is a perfect square plus 1 (e.g. 5 = 2²+1, 17, 37, 101)',
   '数字の0を含み、一の位が1の素数（例：101、401、601）':'a prime that contains the digit 0 and ends in 1 (e.g. 101, 401, 601)',
@@ -1772,7 +1769,7 @@ const TOGGLES = {
   pass:     { label:'', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
   pause:    { label:'', on:v => v, text:v => v ? 'ON' : 'OFF', next:v => !v },
 };
-const myDef = () => S.myName.trim() || tr('あなた');         // 1人・CPU対戦での、名前を入れていないときの名前（メインメニューの「あなたの名前」）
+const myDef = () => S.myName.trim() || tr('あなた');         // 1人・CPU対戦・お題での、自分の名前（設定の「あなたの名前」。入れていなければ「あなた」）
 function plan(){                                   // この設定で遊ぶプレイヤー一覧
   if (S.mode === 'solo') return [{cpu:false, def:myDef()}];
   if (S.mode === 'cpu') return [{cpu:false, def:myDef()}, ...Array.from({length:S.cpuN}, (_, i) => ({cpu:true, def:'CPU' + (i + 1), ci:i}))];
@@ -1809,6 +1806,8 @@ function renderPlist(){
         S.cpuLv[q.ci] = order[(cur + 1) % order.length]; saveS(); renderSetup();
       });
       row.appendChild(lb);
+    } else if (S.mode !== 'vs'){                       // 1人・CPU対戦：自分の名前は、設定（歯車）で決める
+      row.appendChild(mk('div', 'cn', q.def));
     } else {
       const pn = mk('div', 'pn'), inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 10; inp.placeholder = q.def; inp.value = S.names[i];
       inp.setAttribute('aria-label', tr('名前'));
@@ -1832,7 +1831,6 @@ function renderSetup(){
     b.textContent = (t.label ? tr(t.label) + '\n' : '') + tr(t.text(v)); b.classList.toggle('on', !!t.on(v));
   });
   $('#cpu-row').classList.toggle('hidden', S.mode !== 'cpu');
-  $('#myname-row').classList.toggle('hidden', S.mode === 'vs'); { const mn = $('#myname'); mn.placeholder = tr('あなた'); if (document.activeElement !== mn) mn.value = S.myName; }
   { const nb = $('#norec'); nb.textContent = NOREC ? 'ON' : 'OFF'; nb.classList.toggle('on', NOREC); nb.setAttribute('aria-pressed', String(NOREC)); }
   ['xhard', 'max'].forEach(id => {
     const b = document.querySelector(`[data-seg="cpuAll"] [data-v="${id}"]`), o = lvOpen(id);
@@ -1850,7 +1848,6 @@ function renderSetup(){
   renderDaily(); $('#btn-cal').classList.remove('hidden');
 }
 document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.mode; saveS(); renderSetup(); }));
-$('#myname').addEventListener('input', () => { S.myName = $('#myname').value.slice(0, 10); saveS(); renderPlist(); });
 $('#norec').addEventListener('click', () => { NOREC = !NOREC; renderSetup(); });
 $('#n-count').addEventListener('change', () => {
   const cm = COUNT[S.mode]; if (!cm.key) return;
@@ -1922,6 +1919,8 @@ function openSettings(){
   openSheet(`<h3>${tr('設定')}</h3>
     <div class="srow"><span>${tr('効果音')}<small>${tr('判定と勝敗の音')}</small></span><button class="tg solo${S.se ? ' on' : ''}" data-t="se">${S.se ? 'ON' : 'OFF'}</button></div>
     <div class="srow"><span>${tr('振動')}<small>${vibOk ? tr('ミスしたとき') : tr('この端末・ブラウザでは使えません（iPhoneのSafariは非対応）')}</small></span><button class="tg solo${S.vib && vibOk ? ' on' : ''}" data-t="vib"${vibOk ? '' : ' disabled'}>${S.vib && vibOk ? 'ON' : 'OFF'}</button></div>
+    <div class="srow stack"><span>${tr('あなたの名前')}<small>${tr('1人で練習・CPU対戦・今日のチャレンジで使います。誰かと対戦では、対戦ごとに名前を入れます。')}</small></span>
+      <input type="text" id="st-name" class="txt" maxlength="10" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(tr('あなた'))}" value="${esc(S.myName)}"></div>
     <div class="srow stack"><span>${tr('けた区切り')}<small>${tr('大きな数を「,」で区切って読みやすくします')}</small></span>
       <div class="split" id="grp">${[[0, 'なし'], [3, '3けた'], [4, '4けた']].map(([v, t]) => `<button data-g="${v}" class="${S.group === v ? 'on' : ''}">${tr(t)}</button>`).join('')}</div></div>
     <div class="srow stack"><span>${tr('言語')}<small>${tr('言語を切り替えます（対戦中は変更できません）')}</small></span>
@@ -1930,6 +1929,7 @@ function openSettings(){
     <div class="srow"><span>${tr('データと管理')}<small>${tr('記録・統計・設定の書き出しと取り込み')}</small></span><button class="tg solo" id="sh-data"${busy ? ' disabled' : ''}>${tr('開く')}</button></div>
     <div class="btns"><button class="pri" id="sh-close">${tr('閉じる')}</button></div>`, box => {
     box.querySelector('#sh-data').addEventListener('click', openDataSheet);
+    box.querySelector('#st-name').addEventListener('input', e => { S.myName = e.target.value.slice(0, 10); saveS(); if (!inGame()) renderPlist(); });
     box.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.t; S[k] = !S[k]; saveS();
       if (k === 'se' && S.se){ audio(); SE.ok(); } if (k === 'vib' && S.vib) buzz(80);
@@ -2219,6 +2219,7 @@ function drawFlow(x, f, left, top, w, h, fit){            // 試合展開のグ�
   for (const e of f.log){
     if (e.reset) continue;
     const px = left + 10 + i * step; i++;
+    if (e.omit) continue;                                   // 省いた中盤は、1つぶんの空きにする
     if (e.r === 'ok'){ lastY = gt + gh - (log10Big(e.n) - lo) / span * gh; pts.push([px, lastY, e.p]); }
     else { x.strokeStyle = '#b3261e'; x.lineWidth = 3; x.beginPath(); x.moveTo(px - 6, lastY - 6); x.lineTo(px + 6, lastY + 6); x.moveTo(px + 6, lastY - 6); x.lineTo(px - 6, lastY + 6); x.stroke(); }
   }
@@ -2250,19 +2251,23 @@ function shareView(text, info, opt){                      // 切り替えに応�
   return { text: t, info: i2 };
 }
 
-function shareToggles(info, opt){                         // 共有シートの切り替え（名前・対戦者の名前・全員の到達点・展開グラフ・棋譜リンク）
+function shareToggles(info, opt){                         // 共有シートの切り替え（名前・対戦者の名前・全員の到達点・展開グラフ・素譜リンク）
   if (!info) return '';
   const row = (k, label, sub) => `<div class="srow"><span>${label}${sub ? `<small>${esc(sub)}</small>` : ''}</span><button class="tg solo${opt[k] ? ' on' : ''}" data-so="${k}" aria-pressed="${!!opt[k]}">${opt[k] ? 'ON' : 'OFF'}</button></div>`;
   return (info.own ? row('own', tr('名前を載せる'), info.own) : '') + (info.vs ? row('vs', tr('対戦者の名前を載せる'), info.vs.join(' > ')) : '')
     + (info.rankData ? row('all', tr('全員の到達点を載せる'), tr('OFFなら、1位だけ載せます')) : '') + (info.flowData ? row('graph', tr('展開グラフを載せる')) : '')
-    + (info.kifuData ? row('kifu', tr('棋譜のリンクをつける'), opt.kifuLong ? tr('手数が多すぎて、リンクにできませんでした') : tr('リンクを開くと、この試合の全手を順に見られます')) : '');
+    + (info.kifuData ? row('kifu', tr('素譜のリンクをつける'), opt.kifuLong ? tr('手数が多すぎて、リンクにできませんでした') : opt.kifuCut ? tr('手数が多いので、中盤を省いて、最初と最後だけを入れます') : tr('リンクを開くと、この試合の全手を順に見られます')) : '');
 }
-async function kifuLink(info, opt){                       // 棋譜のリンクの「#k=…」の部分（長すぎるときは null）
+async function kifuLink(info, opt){                       // 素譜のリンクの「#k=…」の部分 → { str, cut } ／ どうしても入らないときは null。長い試合は、最初と最後を残して中盤を省く
   const d = info.kifuData; if (!d) return null;
-  const P = d.players.map(p => ({ c: p.cpu ? 1 : 0, n: p.cpu ? p.name : d.cfg.mode === 'vs' ? (opt.vs ? p.name : '') : (opt.own && info.own ? info.own : '') }));
+  const P = d.players.map(p => [p.cpu ? 1 : 0, p.cpu ? p.name : d.cfg.mode === 'vs' ? (opt.vs ? p.name : '') : (opt.own && info.own ? info.own : '')]);
   const L = d.log.map(e => e.reset ? [-1] : e.r === 'ok' ? [e.p, 'o', String(e.n)] : e.r === 'pass' ? [e.p, 'p'] : e.n === null ? [e.p, KIFU_CODE[e.r] || 'c'] : [e.p, KIFU_CODE[e.r] || 'c', String(e.n)]);
-  const str = await kifuEncode({ v: 1, s: String(d.start), m: d.cfg.mode, tm: d.cfg.time, li: d.cfg.lives, lv: d.lv, P: P.map(q => [q.c, q.n]), L });
-  return str.length > KIFU_MAX ? null : str;
+  const enc = L2 => kifuEncode({ v: 1, s: String(d.start), m: d.cfg.mode, tm: d.cfg.time, li: d.cfg.lives, lv: d.lv, P, L: L2 });
+  const whole = await enc(L); if (whole.length <= KIFU_MAX) return { str: whole, cut: false };
+  const cutAt = k => { const h = Math.ceil(k / 2), t = k - h, mid = L.slice(h, L.length - t), n = mid.filter(e => e[0] !== -1).length; return [...L.slice(0, h), [-2, Math.max(1, n)], ...L.slice(L.length - t)]; };
+  let lo = 0, hi = L.length - 1, best = null;                // 残す手数を二分探索（長さは、ほぼ手数に比例する）
+  while (lo <= hi){ const k = (lo + hi) >> 1, str = await enc(cutAt(k)); if (str.length <= KIFU_MAX){ best = str; lo = k + 1; } else hi = k - 1; }
+  return best && hi >= 2 ? { str: best, cut: true } : null;
 }
 function openShare(text0, info0, opt){
   opt = opt || shareOptDefault(info0);
@@ -2295,10 +2300,10 @@ function openShare(text0, info0, opt){
     box.querySelectorAll('[data-so]').forEach(b => b.addEventListener('click', async () => {
       const k = b.dataset.so, o2 = { ...opt, [k]: !opt[k] };
       if (k === 'own'){ S.shareName = o2.own; saveS(); }       // 自分の名前を載せるかは覚えておく（対戦者の名前・グラフなどは毎回OFFから）
-      if (info0 && info0.kifuData && o2.kifu && (k === 'kifu' || k === 'own' || k === 'vs')){   // 棋譜リンクは、名前の切り替えに合わせて作り直す
-        const str = await kifuLink(info0, o2); o2.kifuStr = str; o2.kifuLong = !str; if (!str) o2.kifu = false;
+      if (info0 && info0.kifuData && o2.kifu && (k === 'kifu' || k === 'own' || k === 'vs')){   // 素譜リンクは、名前の切り替えに合わせて作り直す
+        const r = await kifuLink(info0, o2); o2.kifuStr = r ? r.str : null; o2.kifuCut = !!(r && r.cut); o2.kifuLong = !r; if (!r) o2.kifu = false;
       }
-      if (k === 'kifu' && !o2.kifu){ o2.kifuStr = null; o2.kifuLong = false; }
+      if (k === 'kifu' && !o2.kifu){ o2.kifuStr = null; o2.kifuLong = false; o2.kifuCut = false; }
       openShare(text0, info0, o2);
     }));
     const nat = box.querySelector('#sh-native');
@@ -2360,15 +2365,15 @@ $('#btn-share-best').addEventListener('click', () => {
     lower: [[tr('記録'), tr('これまでのベスト')]], own: S.myName.trim() || null });
 });
 
-/* ================= 棋譜（リンクから開く：試合の全手を、順に見られる） ================= */
-function kifuGame(k){                                     // 検査ずみの棋譜 → 見返す画面（reviewRows）が読める形
+/* ================= 素譜（リンクから開く：試合の全手を、順に見られる） ================= */
+function kifuGame(k){                                     // 検査ずみの素譜 → 見返す画面（reviewRows）が読める形
   let humans = 0; const players = k.P.map((q, i) => ({ cpu: !!q.c, name: q.n || (q.c ? 'CPU' + (i + 1) : k.m === 'vs' ? tr('プレイヤー{n}', { n: i + 1 }) : tr('あなた')) }));
   players.forEach(p => { if (!p.cpu) humans++; });
-  let prev = k.s; const log = k.L.map(e => { if (e.reset){ prev = k.s; return { reset: true }; } const o = { p: e.p, n: e.n, r: e.r }; if (e.r === 'ok'){ o.pv = prev; prev = e.n; } return o; });
+  let prev = k.s; const log = k.L.map(e => { if (e.reset){ prev = k.s; return { reset: true }; } if (e.omit){ prev = null; return { omit: e.omit }; } const o = { p: e.p, n: e.n, r: e.r }; if (e.r === 'ok'){ o.pv = prev; prev = e.n; } return o; });
   return { rule: RULE_NORMAL, players, log, start: k.s, cfg: { mode: k.m, time: k.tm, lives: k.li }, lv: k.lv.filter(id => LV_ORDER.includes(id)) };
 }
 function openKifu(k){
-  const g = kifuGame(k), oks = g.log.filter(e => e.r === 'ok'), miss = g.log.filter(e => e.r && e.r !== 'ok' && e.r !== 'pass').length, top = oks.reduce((a, e) => e.n > a ? e.n : a, 0n);
+  const g = kifuGame(k), omitted = (g.log.find(e => e.omit) || {}).omit || 0, oks = g.log.filter(e => e.r === 'ok'), miss = g.log.filter(e => e.r && e.r !== 'ok' && e.r !== 'pass').length, top = oks.reduce((a, e) => e.n > a ? e.n : a, 0n);
   const nCpu = g.players.filter(p => p.cpu).length, lvs = g.lv.map(id => lvn(id));
   const mode = g.cfg.mode === 'solo' ? tr('1人で練習') : g.cfg.mode === 'cpu' ? tr('CPU対戦（{lv}）', { lv: lvs.length > 1 ? tr('{a}〜{b}', { a: lvs[0], b: lvs[lvs.length - 1] }) : lvs[0] || '' }) : tr('誰かと対戦（{n}人）', { n: g.players.length });
   let img = ''; if (oks.length >= 2){ try {
@@ -2376,9 +2381,9 @@ function openKifu(k){
     drawFlow(x, { log: g.log.map(e => e.reset ? e : { ...e }), cap: '', right: '', legend: false, players: g.players.map((p, i) => ({ color: FLOW_COLORS[i % FLOW_COLORS.length], label: p.name })) }, 40, 14, 1120, 222, null);
     img = `<img class="cardimg" src="${cv.toDataURL('image/png')}" alt="${tr('試合の展開')}">`;
   } catch(e){} }
-  openSheet(`<h3>${tr('棋譜')}</h3>
+  openSheet(`<h3>${tr('素譜')}</h3>
     <p class="note2">${esc(mode)}${tr('・')}${g.cfg.time ? tr('{n}秒', { n: g.cfg.time }) : tr('制限なし')}${tr('・')}${esc(tr('ライフ') + g.cfg.lives)}${g.start !== 2n ? `${tr('・')}${esc(tr('最初の数：{s}', { s: fmtGroup(String(g.start)) }))}` : ''}</p>
-    <p class="note2">${tr('素数 {n} 個・ミス {m} 回・いちばん大きい数：{t}', { n: oks.length, m: miss, t: top > 0n ? fmtGroup(fmtCompact(top)) : '―' })}</p>
+    <p class="note2">${tr('素数 {n} 個・ミス {m} 回・いちばん大きい数：{t}', { n: oks.length, m: miss, t: top > 0n ? fmtGroup(fmtCompact(top)) : '―' })}${omitted ? '　' + tr('（中盤の{n}手は省略されています）', { n: omitted }) : ''}</p>
     ${img}<div class="rvbox"><table class="rv"><tbody>${reviewRows(g) || `<tr><td>${tr('まだ手がありません')}</td></tr>`}</tbody></table></div>
     <p class="note2">${tr('これは、リンクで共有された試合の記録です。あなたの記録には影響しません。')}</p>
     <div class="btns"><button class="pri" id="kf-close">${tr('このゲームで遊ぶ')}</button></div>`, box => {
@@ -2389,9 +2394,9 @@ async function openKifuFromHash(){
   const m = /^#k=(BTK1[0-9A-Za-z]+)$/.exec(location.hash); if (!m) return;
   const r = await kifuDecode(m[1]);
   if (r.ok) return openKifu(r.k);
-  openSheet(`<h3>${tr('棋譜')}</h3><p class="bad">${esc(tr(KIFU_ERR))}</p><div class="btns"><button class="pri" id="kf-close">${tr('閉じる')}</button></div>`, box => box.querySelector('#kf-close').addEventListener('click', closeSheet));
+  openSheet(`<h3>${tr('素譜')}</h3><p class="bad">${esc(tr(KIFU_ERR))}</p><div class="btns"><button class="pri" id="kf-close">${tr('閉じる')}</button></div>`, box => box.querySelector('#kf-close').addEventListener('click', closeSheet));
 }
-const KIFU_ERR = '棋譜を読み込めませんでした。リンクが途中で切れているかもしれません';
+const KIFU_ERR = '素譜を読み込めませんでした。リンクが途中で切れているかもしれません';
 window.addEventListener('hashchange', openKifuFromHash);
 
 /* ================= 試合の展開（終わったあとに、どんな数が出たかを見返す） ================= */
@@ -2400,6 +2405,7 @@ function reviewRows(g){
   const R = g.rule, many = g.players.length > 1; let k = 0;
   return g.log.slice(0, 400).map(e => {
     if (e.reset) return `<tr class="rv-reset"><td colspan="4">${tr('↺ 前の数が最初の数に戻る')}</td></tr>`;
+    if (e.omit){ k += e.omit; return `<tr class="rv-reset"><td colspan="4">${esc(tr('⋯ 中盤の{n}手は省略 ⋯', { n: e.omit }))}</td></tr>`; }
     k++;
     const who = many ? `<span class="rv-dot" style="background:${FLOW_COLORS[e.p % FLOW_COLORS.length]}"></span>${esc(g.players[e.p].name)}` : '';
     if (e.r === 'pass') return `<tr><td class="rv-i">${k}</td><td>${who}</td><td class="num">―</td><td class="rv-bad">${tr('パス')}</td></tr>`;
@@ -2407,7 +2413,7 @@ function reviewRows(g){
       const txt = e.r === 'composite' && e.n !== null ? tr(g.rule.m > 1 ? '{m}で割った数が素数ではない（{f}の倍数）' : '素数ではない（{f}の倍数）', { m: g.rule.m, f: smallestFactor(e.n / BigInt(g.rule.m)) }) : tr(JV[e.r] || '', { m: g.rule.m });
       return `<tr><td class="rv-i">${k}</td><td>${who}</td><td class="num">${e.n === null ? '―' : esc(fmtGroup(fmtCompact(e.n)))}</td><td class="rv-bad">${esc(txt)}</td></tr>`;
     }
-    const tags = []; if (e.n === ruleSmallest(R, e.pv)) tags.push('smallest'); if (e.n === ruleLargest(R, e.pv)) tags.push('largest');
+    const tags = []; if (e.pv != null && e.n === ruleSmallest(R, e.pv)) tags.push('smallest'); if (e.pv != null && e.n === ruleLargest(R, e.pv)) tags.push('largest');
     if (k <= 300) tags.push(...primeTags(e.n / BigInt(R.m)).slice(0, 2));
     return `<tr><td class="rv-i">${k}</td><td>${who}</td><td class="num">${esc(fmtGroup(fmtCompact(e.n)))}</td><td>${tags.slice(0, 3).map(t => `<span class="rv-tag">${esc(tr(TAG_JA[t]))}</span>`).join('')}</td></tr>`;
   }).join('');
@@ -2449,6 +2455,7 @@ function chVars(c, v){
   const o = { ...v }; if (o.lvId) o.lv = lvn(o.lvId);
   if (['reach', 'say', 'race'].includes(c.goal) && o.n !== undefined) o.n = fmtGroup(String(o.n));
   if (o.pk){ o.p = predName(o.pk, o.form); o.d = tr(PRED_INFO[o.pk][1]); }
+  if (o.ex !== undefined && S.lang === 'en') o.ex = String(o.ex).replace(/・/g, ', ');          // 例の区切りは、英語ではカンマ
   return o;
 }
 const chTitle = c => (c.ruleTag ? tr(c.ruleTag[0], c.ruleTag[1]) : '') + tr(c.title[0], chVars(c, c.title[1])) + (c.start !== '2' ? tr('（最初の数：{s}）', { s: fmtGroup(c.start) }) : '');
@@ -2572,7 +2579,8 @@ function startGame(){
   shownSec = null;                                       // 前の対戦の残り秒の表示を引きずらない（言語を切り替えた直後に、前の言語のまま残るのを防ぐ）
   const start = CH ? BigInt(CH.start) : normStart(S.start);     // お題の最初の数は、ベスト到達点による上限の対象外
   const players = plan().map((q, i) => ({
-    name: (!q.cpu && S.names[i].trim()) || q.def, cpu: q.cpu, level: q.cpu ? effLevel(q.ci) : null,
+    name: (!q.cpu && S.mode === 'vs' && S.names[i].trim()) || q.def, cpu: q.cpu,       // 名前の入力欄は「誰かと対戦」だけ。1人・CPU対戦・お題では、設定の「あなたの名前」
+     level: q.cpu ? effLevel(q.ci) : null,
     lives: effLives(i), alive: true, hints: S.hints, moves: 0, reach: 0n,
   }));
   const h0 = players.find(p => !p.cpu);
