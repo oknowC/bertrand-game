@@ -1378,11 +1378,8 @@ async function parseImportText(text, defLang = 'ja'){     // 文字列（BTG1…
 /* ---- 更新履歴（新しいものが先頭。公開するたびに1項目を足す。先頭の version が、いまのバージョン） ---- */
 // <CHANGELOG>
 const CHANGELOG = [
-  { v: '2.2', d: '2026-12-20', items: [
-    'CPUと戦うお題を調整しました。ライフが増えるのはあなただけになり、ヒントも増えました。',
-  ] },
   { v: '2.1.1', d: '2026-12-20', items: [
-    '表示の改善を行いました。',
+    '表示と一部お題の修正を行いました。',
   ] },
   { v: '2.1', d: '2026-12-20', items: [
     '今日のチャレンジのお題の組み合わせ方を調整しました。',
@@ -1477,9 +1474,8 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
-  "CPUと戦うお題を調整しました。ライフが増えるのはあなただけになり、ヒントも増えました。":"Adjusted the challenges against a CPU. Only you get the extra lives, and you get more hints.",
+  "表示と一部お題の修正を行いました。":"Fixed some displays and challenges.",
   "ライフが増えるのは、あなただけです。（CPUのライフは{n}）":"Only you get extra lives. (The CPU has {n} lives.)",
-  "表示の改善を行いました。":"Improved the display.",
   "今日のチャレンジのお題の組み合わせ方を調整しました。":"Adjusted how the two challenges of the day are combined.",
   "設定に更新履歴を追加しました。":"Added update history to the settings.",
   "一部の表示・表記を改善しました。":"Improved some displays and wording.",
