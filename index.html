@@ -1373,6 +1373,9 @@ async function parseImportText(text, defLang = 'ja'){     // 文字列（BTG1…
 /* ---- 更新履歴（新しいものが先頭。公開するたびに1項目を足す。先頭の version が、いまのバージョン） ---- */
 // <CHANGELOG>
 const CHANGELOG = [
+  { v: '2.1.1', d: '2026-12-20', items: [
+    '表示の改善を行いました。',
+  ] },
   { v: '2.1', d: '2026-12-20', items: [
     '今日のチャレンジのお題の組み合わせ方を調整しました。',
     '設定に更新履歴を追加しました。',
@@ -1466,6 +1469,7 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
+  "表示の改善を行いました。":"Improved the display.",
   "今日のチャレンジのお題の組み合わせ方を調整しました。":"Adjusted how the two challenges of the day are combined.",
   "設定に更新履歴を追加しました。":"Added update history to the settings.",
   "一部の表示・表記を改善しました。":"Improved some displays and wording.",
@@ -1634,7 +1638,7 @@ const EN = {
   '展開グラフを載せる':'Include the game flow chart',
   '対戦：{n}':'Match: {n}',
   '（{n}）':'({n})',
-  '展開（上ほど大きい数、×はミス）':'Flow (higher = bigger number, × = miss)',
+  '展開（上ほど大きい数、×はミス、◇はパス）':'Flow (higher = bigger number, × = miss, ◇ = pass)',
   '共有されるのは、上の文面とカード画像だけです（表示している名前を含みます）。':'Only the text above and the card image are shared (including the names shown).',
   '連続日数':'Streak',
   '最長':'Best streak',
@@ -2345,10 +2349,11 @@ function makeCard(info){                                 // info: { reach, moves
     if (unit){ x.fillStyle = '#6e6e73'; x.font = `600 44px ${CARD_FONT}`; x.fillText(unit, 790 + mw + 12, 256); }
     x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); x.moveTo(750, 76); x.lineTo(750, 296); x.stroke();
   }
+  if (info.title){ x.fillStyle = '#1d1d1f'; fit(info.title, `600 $px ${CARD_FONT}`, 30, W - 140, 16); x.fillText(clipText(x, info.title, W - 140), 70, 326); }      // お題の題名：1行に収まるまで小さくする（長いときは末尾を省く）
   x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); x.moveTo(70, 340); x.lineTo(W - 70, 340); x.stroke();
   if (info.flow) drawFlow(x, info.flow, 70, 352, W - 140, 152, fit);
   // 下：モード・制限時間・ライフ（展開グラフがあるときは、グラフの見出しの右に小さく入れる）
-  const four = info.lower.length === 4, cols = four ? [70, 360, 650, 940] : [70, 640, 930], widths = four ? [270, 270, 270, 190] : [540, 260, 200];
+  const four = info.lower.length === 4, two = info.lower.length === 2, cols = four ? [70, 360, 650, 940] : two ? [70, 640] : [70, 640, 930], widths = four ? [270, 270, 270, 190] : two ? [540, 480] : [540, 260, 200];
   if (!info.flow) info.lower.forEach(([cap, val], i) => {
     x.fillStyle = '#6e6e73'; x.font = `600 28px ${CARD_FONT}`; x.fillText(cap, cols[i], 400);
     x.fillStyle = '#1d1d1f'; fit(val, `700 $px ${CARD_FONT}`, 44, widths[i], 24); x.fillText(clipText(x, val, widths[i]), cols[i], 458);
@@ -2371,7 +2376,8 @@ function drawFlow(x, f, left, top, w, h, fit){            // 試合展開のグ�
   const lo = log10Big(oks[0].n), hi = Math.max(...oks.map(e => log10Big(e.n))), span = hi - lo || 1;
   const gt = top + 40, gh = h - 48, N = Math.max(1, f.log.filter(e => !e.reset).length), step = N > 1 ? (w - 20) / (N - 1) : 0;
   x.textAlign = 'left'; x.font = `600 24px ${CARD_FONT}`; x.fillStyle = '#6e6e73';
-  let rw = 0; if (f.right){ x.font = `600 24px ${CARD_FONT}`; rw = x.measureText(f.right).width; x.textAlign = 'right'; x.fillText(f.right, left + w, top + 24); x.textAlign = 'left'; }
+  x.font = `600 24px ${CARD_FONT}`; const capW = x.measureText(f.cap).width;
+  let rw = 0, rtxt = f.right || ''; if (rtxt){ const avail = Math.max(120, w - capW - 40); fit(rtxt, `600 $px ${CARD_FONT}`, 24, avail, 14); rtxt = clipText(x, rtxt, avail); rw = x.measureText(rtxt).width; x.textAlign = 'right'; x.fillText(rtxt, left + w, top + 24); x.textAlign = 'left'; }      // 右の文は、見出しと重ならない幅に収める
   x.font = `600 24px ${CARD_FONT}`; x.fillText(f.cap, left, top + 24);
   if (f.legend && f.players.length > 1){                    // 凡例（CPU対戦：入るときだけ、見出しのあとに）
     let lx = left + x.measureText(f.cap).width + 30; const lim = left + w - rw - 30; x.font = `600 22px ${CARD_FONT}`;
@@ -2387,6 +2393,7 @@ function drawFlow(x, f, left, top, w, h, fit){            // 試合展開のグ�
     const px = left + 10 + i * step; i++;
     if (e.omit) continue;                                   // 省いた中盤は、1つぶんの空きにする
     if (e.r === 'ok'){ lastY = gt + gh - (log10Big(e.n) - lo) / span * gh; pts.push([px, lastY, e.p]); }
+    else if (e.r === 'pass'){ x.strokeStyle = '#6e6e73'; x.lineWidth = 3; x.beginPath(); x.moveTo(px, lastY - 8); x.lineTo(px + 8, lastY); x.lineTo(px, lastY + 8); x.lineTo(px - 8, lastY); x.closePath(); x.stroke(); }      // パスは灰色の◇（ミスは赤い×）
     else { x.strokeStyle = '#b3261e'; x.lineWidth = 3; x.beginPath(); x.moveTo(px - 6, lastY - 6); x.lineTo(px + 6, lastY + 6); x.moveTo(px + 6, lastY - 6); x.lineTo(px - 6, lastY + 6); x.stroke(); }
   }
   x.strokeStyle = '#c8c8ce'; x.lineWidth = 2; x.beginPath(); pts.forEach(([px, py], k) => k ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke();
@@ -2409,8 +2416,8 @@ function shareView(text, info, opt){                      // 切り替えに応�
   if (showOwn) i2.nameTop = info.own;
   if (rd) i2.rank = { rows: rd.map(r => ({ rank: r.rank, name: opt.vs ? r.name : '', reach: opt.all || r.rank === 1 ? r.reach : '', color: r.color })), names: !!opt.vs, dots: !!(opt.graph && fl) };
   if (opt.graph && fl){
-    const mode = info.lower.map(([c, v], k) => k === 2 ? tr('ライフ') + v : v).join(tr('・'));
-    i2.flow = { log: fl.log, cap: tr('展開（上ほど大きい数、×はミス）'), right: mode, legend: !rd,
+    const mode = info.lower.map(([c, v]) => c === tr('ライフ') ? tr('ライフ') + v : v).join(tr('・'));
+    i2.flow = { log: fl.log, cap: tr('展開（上ほど大きい数、×はミス、◇はパス）'), right: mode, legend: !rd,
       players: fl.players.map((p, k) => ({ color: FLOW_COLORS[k % FLOW_COLORS.length], label: p.cpu ? p.name : (showOwn ? info.own : tr('あなた')) })) };
   }
   let t = text; if (showOwn) t = `【${info.own}】` + t; if (showVs) t += tr('（{n}）', { n: info.vs.join(' > ') });
@@ -2718,7 +2725,7 @@ function finishChallenge(ok){
     const st = dailyStreak(loadDaily(), c.dateKey, 4, 4);
     g.shareText = tr('ベルトランゲームの今日のチャレンジ［{k}］（{d}）を達成！「{t}」', { k: chLabel(c), d: c.dateLabel, t: title }) + (st.cur >= 2 ? tr('{n}日連続！', { n: st.cur }) : '');
     g.shareInfo = { rcap: tr('デイリーチャレンジ'), mcap: tr('継続'), reach: c.dateLabel, moves: String(st.cur), unit: tr('日連続'),
-      lower: [[tr('お題'), title], [tr('難易度'), chLabel(c)], [tr('手数'), tr('{n} 手', { n: moves })]], own: S.myName.trim() || null, flowData: flowOf(g) };
+      title, lower: [[tr('難易度'), chLabel(c)], [tr('手数'), tr('{n} 手', { n: moves })]], own: S.myName.trim() || null, flowData: flowOf(g) };
     html += `<p><button class="mini" id="r-review">${tr('試合の展開を見る')}</button></p><div class="btns"><button id="r-menu">${tr('メニューへ')}</button><button id="r-share">${tr('共有')}</button><button class="pri" id="r-again">${tr('もう一度')}</button></div>`;
   } else {
     html = `<h3>${tr('残念！')}</h3><p class="muted">${esc(chLabel(c))}</p><p class="chtitle">${esc(title)}</p><p class="muted">${tr('今回は届きませんでした。何度でも挑戦できます。')}</p>
