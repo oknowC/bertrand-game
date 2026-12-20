@@ -879,19 +879,24 @@ function ruleTexts(R){                                  // 特殊ルールの題
 const DAILY_START_MULS = [[1, 1], [6, 5], [3, 2], [2, 1], [5, 2], [3, 1], [4, 1]];
 const canVary = d => d.goal !== 'win' && d.goal !== 'race' && BigInt(d.start || '2') >= 10n && d.vary !== false;
 const startFor = (d, variant) => { const s = BigInt(d.start || '2'); if (!canVary(d)) return s; const [a, b] = DAILY_START_MULS[variant % DAILY_START_MULS.length]; return s * BigInt(a) / BigInt(b); };
+const CPU_STRONG = ['normal', 'hard', 'xhard'];          // ふつう・つよい・つよすぎ
+const hasStrongCpu = d => d.mode === 'cpu' && d.goal === 'win' && (d.cpu || []).some(l => CPU_STRONG.includes(l));
+const cpuLivesOf = (d, lives) => d.mode === 'cpu' && d.goal === 'win' && lives > DAILY_BASE.lives ? DAILY_BASE.lives : 0;      // お題でライフを増やすのは、遊ぶ人だけ。CPUは普段のライフのまま（0＝そろえる）
 const ASSIST_GOALS = new Set(['pred', 'pair', 'gap', 'tuple', 'smallest', 'largest', 'streakS', 'streakL', 'say']);   // ヒントがお題の達成を助けるお題（手数制限つきの「超える」も）
 function dailyResolve(d, variant = 0){                  // お題の定義 → 遊ぶための設定と文言（variant＝最初の数の倍率の番号）
   const mods = d.mods || [], has = m => mods.includes(m), R = { ...RULE_NORMAL, ...(d.rule || {}) }, rt = ruleTexts(R);
   const start = startFor(d, variant), maxMoves = d.slack != null ? minMovesToExceed(start, d.n, R) + d.slack : 0;
-  const hints = has('h0') ? 0 : (d.hints != null ? d.hints : DAILY_BASE.hints), assist = ASSIST_GOALS.has(d.goal) || (d.goal === 'reach' && maxMoves > 0);
+  const hints = has('h0') ? 0 : (d.hints != null ? d.hints : (d.tier <= 2 && hasStrongCpu(d) ? DAILY_BASE.hints + 1 : DAILY_BASE.hints)), assist = ASSIST_GOALS.has(d.goal) || (d.goal === 'reach' && maxMoves > 0);
   const band = ['smallest', 'largest', 'streakS', 'streakL'].includes(d.goal) && !d.exact ? BAND_P[d.tier] : 0;     // 大きめ／小さめ（ちょうど最小・最大のお題は exact: true）
   const [title, parts0] = dailyTexts({ ...d, start: String(start), maxMoves, band }), desc = [...rt.desc, ...parts0];
   if (has('g0')) desc.push(['範囲外の数はミスになり、範囲のガイドと警告も出ません。', {}]);
   if (has('p0')) desc.push(['パスは使えません。', {}]);
+  const lives0 = has('l1') ? 1 : (d.lives || DAILY_BASE.lives), cpuLives = cpuLivesOf(d, lives0);
+  if (cpuLives) desc.push(['ライフが増えるのは、あなただけです。（CPUのライフは{n}）', { n: cpuLives }]);
   if (assist && hints > 0) desc.push(['ヒントを使うと、お題の達成を助ける数を教えてくれます。', {}]);
   return { id: d.id, tier: d.tier, slot: d.slot || 0, key: dayKeyOf(d.tier, d.slot || 0), goal: d.goal, n: d.n || 1, pred: d.pred || null, streak: !!d.streak, d: d.d || 0, maxMoves, band, giveUp: d.giveUp || 0, k: d.k || 0, span: d.span || 0, g: d.g || 0, mods, assist,
     mode: d.mode, cpuLv: d.cpu || [], start: String(start), startMin: d.start || '2', startMax: String(canVary(d) ? BigInt(d.start) * 4n : start),
-    lives: has('l1') ? 1 : (d.lives || DAILY_BASE.lives), hints, time: has('t15') ? 15 : DAILY_BASE.time,
+    lives: lives0, cpuLives, hints, time: has('t15') ? 15 : DAILY_BASE.time,
     rules: { pass: !has('p0'), guide: !has('g0'), warnSmall: false, warnBig: false, smallRule: has('g0') ? 'miss' : 'skip', bigRule: has('g0') ? 'miss' : 'skip' },
     rule: R, ruleTag: rt.tag, title, desc };
 }
@@ -1373,6 +1378,9 @@ async function parseImportText(text, defLang = 'ja'){     // 文字列（BTG1…
 /* ---- 更新履歴（新しいものが先頭。公開するたびに1項目を足す。先頭の version が、いまのバージョン） ---- */
 // <CHANGELOG>
 const CHANGELOG = [
+  { v: '2.2', d: '2026-12-20', items: [
+    'CPUと戦うお題を調整しました。ライフが増えるのはあなただけになり、ヒントも増えました。',
+  ] },
   { v: '2.1.1', d: '2026-12-20', items: [
     '表示の改善を行いました。',
   ] },
@@ -1469,6 +1477,8 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
+  "CPUと戦うお題を調整しました。ライフが増えるのはあなただけになり、ヒントも増えました。":"Adjusted the challenges against a CPU. Only you get the extra lives, and you get more hints.",
+  "ライフが増えるのは、あなただけです。（CPUのライフは{n}）":"Only you get extra lives. (The CPU has {n} lives.)",
   "表示の改善を行いました。":"Improved the display.",
   "今日のチャレンジのお題の組み合わせ方を調整しました。":"Adjusted how the two challenges of the day are combined.",
   "設定に更新履歴を追加しました。":"Added update history to the settings.",
@@ -2695,7 +2705,7 @@ function chStart(c){                                    // お題の設定を重
   CH = c; S_SAVED = S;
   S = Object.assign({}, S_SAVED, DAILY_BASE, c.rules, {
     mode: c.mode, cpuN: Math.max(1, c.cpuLv.length), cpuLv: Array.from({ length: 8 }, (_, i) => c.cpuLv[i] || 'normal'),
-    hand: Array(9).fill(0), start: c.start, lives: c.lives, hints: c.hints, time: c.time, afterOut: 'keep', pause: false });
+    hand: Array.from({ length: 9 }, (_, i) => i > 0 && c.cpuLives ? c.cpuLives - c.lives : 0), start: c.start, lives: c.lives, hints: c.hints, time: c.time, afterOut: 'keep', pause: false });
   startGame();
 }
 function chExit(){
