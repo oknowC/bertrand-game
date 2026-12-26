@@ -748,15 +748,15 @@ const DAILY_POOL_2 = [      // ハード（50）：CPU（つよい）くらい�
 const DAILY_POOL_3 = [      // ベリーハード（50）：CPU（つよすぎ）をめざす。縛りは2つ、または特殊ルール。数は100万〜1000億
   W(['xhard']), W(['xhard'], M('h0')), W(['hard', 'hard'], M('h0')), W(['xhard', 'xhard'], H5), W(['hard'], M('l1', 'h0')), W(['xhard'], M('g0', 'h0')),
   W(['xhard'], { rule: R2, start: '20', ...M('h0') }), W(['hard'], { rule: RV }),
-  Q('smallest', 8, 100000000, { ...M('h0', 'l1'), exact: true }), Q('streakS', 5, 100000000, M('h0')), Q('streakS', 4, 1000000000, { ...M('h0', 't15'), exact: true }),
-  Q('largest', 8, 10000000, { ...M('h0', 'l1'), exact: true }), Q('streakL', 6, 10000000, M('h0')), Q('streakL', 5, 1000000000, M('h0', 'g0')),
-  Q('smallest', 8, 100000000, M('h0')), Q('largest', 6, 10000000, M('h0')), Q('streakS', 5, 10000000, M('h0', 't15')), Q('streakL', 4, 100000000, M('h0', 'l1')),
+  Q('smallest', 8, 100000000, { ...M('h0'), exact: true }), Q('streakS', 5, 100000000, M('h0')), Q('streakS', 4, 1000000000, { ...M('h0', 't15'), exact: true }),
+  Q('largest', 8, 10000000, { ...M('h0'), exact: true }), Q('streakL', 6, 10000000, M('h0')), Q('streakL', 5, 1000000000, M('h0', 'g0')),
+  Q('smallest', 8, 100000000, M('h0')), Q('largest', 6, 10000000, M('h0')), Q('streakS', 5, 10000000, M('h0', 't15')), Q('streakL', 4, 100000000, M('h0')),
   Q('reach', 10000000000, 1000, M('h0')), Q('reach', 100000, 2, { slack: 2 }), Q('reach', 1000000000, 1000, { slack: 2 }), Q('reach', 1000000, 2, { ...M('h0'), slack: 2 }),
   RC(10000000, 100000), RC(5000000, 50000), RC(1000000, 5000, M('h0')), Q('reach', 100000000000, 1000000, M('h0', 't15')),
   Q('count', 40, 2, M('h0')), Q('count', 20, 1000000, M('h0')), Q('say', 99999989, 10000), Q('say', 1000000007, 100000, M('h0')), Q('say', 2147483647, 1000000, M('h0')),
   P('mers', 4, 1000, M('h0')), PS('emirp', 4, 1000000, M('h0')), P('emirp', 8, 100, M('h0', 't15')), P('pal7', 4, 1000000, { ...M('h0'), vary: false }),
   PS('safe', 5, 1000000, M('h0')), PS('sg', 5, 1000000, M('h0')), D(4, 2, 10000000, M('h0')), P('z1', 5, 1000000, M('h0')),
-  Q('reach', 2000000000, 1000, { rule: R2, ...M('h0') }), Q('smallest', 8, 1000000, { rule: R2, exact: true, ...M('h0', 'l1') }), Q('streakL', 6, 1000000, { rule: R2, ...M('h0', 't15') }), Q('say', 199999978, 10000, { rule: R2, ...M('h0') }),
+  Q('reach', 2000000000, 1000, { rule: R2, ...M('h0') }), Q('smallest', 8, 1000000, { rule: R2, exact: true, ...M('h0') }), Q('streakL', 6, 1000000, { rule: R2, ...M('h0', 't15') }), Q('say', 199999978, 10000, { rule: R2, ...M('h0') }),
   Q('reach', 1000, 30, { rule: RD, ...M('h0') }), Q('largest', 6, 1000000, { rule: RA }), Q('smallest', 6, 10000000, { rule: RB, ...M('h0') }), Q('count', 15, 50, { rule: RC_ }),
   P('emirp', 4, 2, { rule: RV }), P('emirp', 6, 2, { rule: RV, ...M('h0') }), Q('count', 10, 10, { rule: RV }),
   P('end8', 6, 100000, { rule: R2, ...M('h0') }), Q('reach', 10000000000, 10000, { rule: R3, ...M('h0') }),   // （追加）2pで末尾8／3pルール
@@ -1359,6 +1359,7 @@ const CHANGELOG = [
   { v: '2.1.2', d: '2026-12-26', items: [
     '【1人】のお題なのにCPUが参加する食い違いを直しました。',
     '今日のチャレンジの途中で変えたプレイヤー名が、元に戻る不具合を直しました。',
+    '一部の難しいお題の難易度を調整しました。',
   ] },
   { v: '2.1.1', d: '2026-12-20', items: [
     '表示と一部お題の修正を行いました。',
@@ -1457,6 +1458,7 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
+  "一部の難しいお題の難易度を調整しました。":"Adjusted the difficulty of some hard challenges.",
   "今日のチャレンジの途中で変えたプレイヤー名が、元に戻る不具合を直しました。":"Fixed a bug where a player name changed during today's challenge was reverted.",
   "【1人】のお題なのにCPUが参加する食い違いを直しました。":"Fixed [Solo] challenges in which a CPU took part.",
   "表示と一部お題の修正を行いました。":"Fixed some displays and challenges.",
