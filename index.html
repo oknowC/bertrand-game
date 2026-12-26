@@ -1358,6 +1358,7 @@ async function parseImportText(text, defLang = 'ja'){     // 文字列（BTG1…
 const CHANGELOG = [
   { v: '2.1.2', d: '2026-12-26', items: [
     '【1人】のお題なのにCPUが参加する食い違いを直しました。',
+    '今日のチャレンジの途中で変えたプレイヤー名が、元に戻る不具合を直しました。',
   ] },
   { v: '2.1.1', d: '2026-12-20', items: [
     '表示と一部お題の修正を行いました。',
@@ -1445,7 +1446,8 @@ let S = (() => {
 })();
 let NOREC = false;                                     // 「記録しない」：次の1回だけ有効（始めたら自動で戻る）
 let CH = null, S_SAVED = null;                         // デイリーチャレンジ中：CH=お題、S_SAVED=普段の設定（チャレンジ中は S をお題の設定に差し替え、普段の設定は保存も変更もしない）
-const saveS = () => { if (!CH) store.set(KEY_S, JSON.stringify(S)); };
+const KEPT_IN_CH = ['se', 'vib', 'group', 'lang', 'shareName', 'myName'];   // チャレンジ中に変えても、普段の設定として残すもの（設定画面や共有で変えられる項目）
+const saveS = () => { if (CH) KEPT_IN_CH.forEach(k => { S_SAVED[k] = S[k]; }); store.set(KEY_S, JSON.stringify(CH ? S_SAVED : S)); };   // チャレンジ中は、お題の設定は保存しない
 const fmtGroup = str => groupDigits(str, S.group);     // 設定した桁ごとに「,」を入れる（表示用）
 const fmtGroupHTML = str => fmtGroup(str).replace(/,/g, '<i class="cm">,</i>');   // 等幅フォントでは「,」が広すぎるので、幅を細くした表示用（数字だけの文字列に使う）
 const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.length - c + c * 0.45; };   // 文字数の目安（「,」は細いので0.45文字分）
@@ -1455,6 +1457,7 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
+  "今日のチャレンジの途中で変えたプレイヤー名が、元に戻る不具合を直しました。":"Fixed a bug where a player name changed during today's challenge was reverted.",
   "【1人】のお題なのにCPUが参加する食い違いを直しました。":"Fixed [Solo] challenges in which a CPU took part.",
   "表示と一部お題の修正を行いました。":"Fixed some displays and challenges.",
   "ライフが増えるのは、あなただけです。（CPUのライフは{n}）":"Only you get extra lives. (The CPU has {n} lives.)",
@@ -2689,7 +2692,7 @@ function chStart(c){                                    // お題の設定を重
 function chExit(){
   if (!CH) return;
   const kept = S; S = S_SAVED; S_SAVED = null; CH = null;
-  ['se', 'vib', 'group', 'lang', 'shareName'].forEach(k => { S[k] = kept[k]; });   // チャレンジ中に変えた音・振動・けた区切り・言語だけは、普段の設定にも反映する
+  KEPT_IN_CH.forEach(k => { S[k] = kept[k]; });                                     // チャレンジ中に変えた音・振動・けた区切り・言語・名前は、普段の設定にも反映する
   saveS();
 }
 function renderGoal(){
