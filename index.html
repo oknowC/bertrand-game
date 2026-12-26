@@ -698,11 +698,12 @@ const PRED_INFO = {                                         // 条件ごとの�
 /* ---- お題の一覧（段階ごと）。goal=達成の条件、n=個数や目標、start=最初の数、mode=solo（1人）／cpu（CPUと対戦）。
    mods=縛り、hints・lives=ヒントとライフ（始めたてのときの設定から変える分）、maxMoves=手数制限。cpu=相手のCPUの強さ（無敵は表示しない） ---- */
 const Q  = (goal, n, start, o = {}) => ({ goal, n, start: String(start), mode: 'solo', ...o });
+const C  = (goal, n, start, o = {}) => ({ goal, n, start: String(start), mode: 'cpu', cpu: ['max'], ...o });   // CPUと交互に言うお題（強さは表示しない）
 const W  = (cpu, o = {}) => ({ goal: 'win', mode: 'cpu', cpu, ...o });
 const P  = (pred, n, start, o = {}) => Q('pred', n, start, { pred, ...o });
 const PS = (pred, n, start, o = {}) => Q('pred', n, start, { pred, streak: true, ...o });
 const D  = (d, n, start, o = {}) => Q('pair', n, start, { d, ...o });
-const RC = (n, start, o = {}) => ({ goal: 'race', n, start: String(start), mode: 'cpu', cpu: ['max'], ...o });   // CPUがいるのは、勝つ（W）と競走（RC）だけ
+const RC = (n, start, o = {}) => C('race', n, start, o);
 const T3 = (n, start, o = {}) => Q('tuple', n, start, { k: 3, span: 6, ...o }), T4 = (n, start, o = {}) => Q('tuple', n, start, { k: 4, span: 8, ...o });   // 三つ子（3つ・差6以内）／四つ子（4つ・差8以内）
 const G = (g, n, start, o = {}) => Q('gap', n, start, { g, ...o });                               // 間に素数がない、差g以上の2つ組
 const M  = (...mods) => ({ mods });
@@ -711,7 +712,7 @@ const R2 = { m: 2 }, R3 = { m: 3 }, R10 = { m: 10 }, RG = { leg: true }, RV = { 
 const RA = RR([1, 1], [3, 2]), RB = RR([11, 10], [19, 10]), RC_ = RR([6, 5], [9, 5]), RD = RR([1, 1], [6, 5]);   // 倍率：1〜1.5（最初の数8以上）／1.1〜1.9／1.2〜1.8（7以上）／1〜1.2（25以上）
 const DAILY_POOL_0 = [      // イージー（20）：CPU（よわい）より少し強いくらい。数は〜1000（最大でも1万）
   W(['easy']), W(['normal'], H5),
-  Q('smallest', 5, 10), Q('largest', 3, 10), Q('streakS', 4, 10), Q('streakL', 3, 10),
+  C('smallest', 5, 10), C('largest', 3, 10), C('streakS', 4, 10), C('streakL', 3, 10),
   Q('reach', 1000, 2, H5), Q('reach', 10000, 100, H5),
   Q('smallest', 10, 10), Q('largest', 5, 10), Q('streakS', 8, 10), Q('streakL', 5, 10),
   Q('say', 59, 2), P('zero', 1, 50), P('end1', 3, 2), P('mod4', 3, 2), D(2, 1, 30), P('pal', 1, 50), P('emirp', 1, 2), P('mers', 1, 2),
@@ -720,7 +721,7 @@ const DAILY_POOL_1 = [      // ノーマル（50）：CPU（ふつう）くら�
   W(['normal']), W(['hard'], H5), W(['easy', 'easy']), W(['easy', 'easy', 'easy'], { hints: 3, lives: 5 }), W(['normal', 'normal'], H5), W(['easy'], M('l1')), W(['easy'], M('h0', 't15')),
   Q('smallest', 10, 100), Q('streakS', 8, 500), Q('streakS', 5, 1000, M('h0')), Q('smallest', 12, 10, M('t15')),
   Q('largest', 6, 50), Q('streakL', 5, 100), Q('streakL', 4, 500, M('h0')), Q('largest', 8, 10, M('h0')),
-  Q('smallest', 8, 200), Q('largest', 5, 50), Q('streakS', 6, 100), Q('streakL', 4, 50),
+  C('smallest', 8, 200), C('largest', 5, 50), C('streakS', 6, 100), C('streakL', 4, 50),
   Q('reach', 10000, 50, { hints: 2, lives: 5 }), Q('reach', 100000, 1000, H5), Q('reach', 1000, 2, M('h0')), Q('reach', 1000, 2, M('l1')),
   Q('reach', 1000, 2, { slack: 2 }), Q('reach', 10000, 50, { slack: 2 }), Q('reach', 100, 2, { slack: 2 }),
   RC(1000, 10), RC(10000, 100),
@@ -734,7 +735,7 @@ const DAILY_POOL_2 = [      // ハード（50）：CPU（つよい）くらい�
   W(['hard']), W(['xhard'], H5), W(['normal', 'normal', 'normal']), W(['hard', 'hard'], H5), W(['normal'], M('l1', 'h0')), W(['hard'], M('t15')), W(['easy', 'easy', 'easy', 'easy', 'easy'], M('h0')),
   Q('smallest', 8, 10000), Q('streakS', 6, 100000, M('h0')), Q('streakS', 4, 1000000, M('h0', 't15')), Q('smallest', 12, 1000, M('h0')),
   Q('largest', 6, 1000), Q('streakL', 5, 1000), Q('streakL', 4, 10000, M('h0')), Q('largest', 8, 70, M('h0', 't15')),
-  Q('smallest', 6, 10000), Q('largest', 4, 1000), Q('streakS', 5, 5000), Q('streakL', 4, 10000),
+  C('smallest', 5, 10000), C('largest', 4, 1000), C('streakS', 4, 5000), C('streakL', 4, 10000),
   Q('reach', 100000, 100, M('h0')), Q('reach', 1000000, 1000, { hints: 3, lives: 5 }), Q('reach', 10000, 2, M('h0')),
   Q('reach', 1000, 2, { slack: 1 }), Q('reach', 10000, 2, { slack: 1 }), Q('reach', 100000, 1000, { slack: 1 }),
   RC(100000, 1000), RC(1000000, 10000), Q('reach', 1000000, 1000, M('h0', 'l1')),
@@ -750,7 +751,7 @@ const DAILY_POOL_3 = [      // ベリーハード（50）：CPU（つよすぎ�
   W(['xhard'], { rule: R2, start: '20', ...M('h0') }), W(['hard'], { rule: RV }),
   Q('smallest', 8, 100000000, { ...M('h0'), exact: true }), Q('streakS', 5, 100000000, M('h0')), Q('streakS', 4, 1000000000, { ...M('h0', 't15'), exact: true }),
   Q('largest', 8, 10000000, { ...M('h0'), exact: true }), Q('streakL', 6, 10000000, M('h0')), Q('streakL', 5, 1000000000, M('h0', 'g0')),
-  Q('smallest', 8, 100000000, M('h0')), Q('largest', 6, 10000000, M('h0')), Q('streakS', 5, 10000000, M('h0', 't15')), Q('streakL', 4, 100000000, M('h0')),
+  C('smallest', 4, 100000000, M('h0')), C('largest', 4, 10000000, M('h0')), C('streakS', 4, 100000, M('h0', 't15')), C('streakL', 4, 1000, M('h0')),
   Q('reach', 10000000000, 1000, M('h0')), Q('reach', 100000, 2, { slack: 2 }), Q('reach', 1000000000, 1000, { slack: 2 }), Q('reach', 1000000, 2, { ...M('h0'), slack: 2 }),
   RC(10000000, 100000), RC(5000000, 50000), RC(1000000, 5000, M('h0')), Q('reach', 100000000000, 1000000, M('h0', 't15')),
   Q('count', 40, 2, M('h0')), Q('count', 20, 1000000, M('h0')), Q('say', 99999989, 10000), Q('say', 1000000007, 100000, M('h0')), Q('say', 2147483647, 1000000, M('h0')),
@@ -802,7 +803,7 @@ const SAY_TRIVIA = {                                    // 「〇を言おう」
 };
 function dailyTexts(d){                                 // 題名と説明（日本語の文言＋差し込む値。表示するときに tr() に通す）。説明は文の並び
   const n = d.n, WIN = ['ライフがなくなると脱落します。最後まで残れば勝ちです。', {}];
-  const TOTAL = ['合計{n}回言えば達成です。', { n }], STREAK = ['{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }];
+  const TOTAL = ['合計{n}回言えば達成です。', { n }], STREAK = [d.mode === 'cpu' ? '自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。' : '{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。', { n }];
   switch (d.goal){
     case 'win':      return d.cpu.length > 1 ? [['{c}人のCPU（{lv}）と同時に戦って勝とう！', { c: d.cpu.length, lvId: d.cpu[0] }], [WIN]]
                                               : [['CPU（{lv}）と戦って勝とう！', { lvId: d.cpu[0] }], [WIN]];
@@ -888,6 +889,7 @@ function dailyResolve(d, variant = 0){                  // お題の定義 → �
   const hints = has('h0') ? 0 : (d.hints != null ? d.hints : (d.tier <= 2 && hasStrongCpu(d) ? DAILY_BASE.hints + 1 : DAILY_BASE.hints)), assist = ASSIST_GOALS.has(d.goal) || (d.goal === 'reach' && maxMoves > 0);
   const band = ['smallest', 'largest', 'streakS', 'streakL'].includes(d.goal) && !d.exact ? BAND_P[d.tier] : 0;     // 大きめ／小さめ（ちょうど最小・最大のお題は exact: true）
   const [title, parts0] = dailyTexts({ ...d, start: String(start), maxMoves, band }), desc = [...rt.desc, ...parts0];
+  if (d.mode === 'cpu' && d.goal !== 'win' && d.goal !== 'race') desc.push(['CPUと交互に言います。勝つ必要はなく、お題を達成すれば成功です。', {}]);
   if (has('g0')) desc.push(['範囲外の数はミスになり、範囲のガイドと警告も出ません。', {}]);
   if (has('p0')) desc.push(['パスは使えません。', {}]);
   const lives0 = has('l1') ? 1 : (d.lives || DAILY_BASE.lives), cpuLives = cpuLivesOf(d, lives0);
@@ -991,7 +993,7 @@ const PRED_CX = (() => { const m = {}, set = (v, ks) => ks.split(' ').forEach(k 
   set(3, 'emirp safe sg digp n2p1'); return m; })();
 const CH_CX_FIX = {};
 function chClass(d){                                     // → { cat, cx, rule, cpu }（rule＝特殊ルールあり／cpu＝CPUが同席）
-  const g = d.goal, cpu = !!(d.cpu && d.cpu.length), rule = !!d.rule, cp = cpu ? d.cpu : [];     // CPUがいるのは、勝つ・競走だけ
+  const g = d.goal, cpu = !!(d.cpu && d.cpu.length && (g === 'win' || g === 'race')), rule = !!d.rule, cp = cpu ? d.cpu : [];     // 「CPU戦」は勝つ・競走だけ（交互に言うだけのお題は数えない）
   const cat = g === 'win' ? 'win' : g === 'reach' || g === 'race' ? 'reach' : g === 'say' ? 'say' : g === 'count' ? 'count' : ['smallest', 'largest', 'streakS', 'streakL'].includes(g) ? 'minmax' : g === 'pred' ? 'pred' : 'pair';
   let p = 1;
   if (g === 'win') p = cp.length >= 2 ? 2 : 1;
@@ -1173,6 +1175,27 @@ function bandOk(c, R, n, prev, side){                   // n（言える素数�
 }
 const isSmall = (c, R, n, prev) => c.band ? bandOk(c, R, n, prev, 'S') : n === ruleSmallest(R, prev);
 const isLarge = (c, R, n, prev) => c.band ? bandOk(c, R, n, prev, 'L') : n === ruleLargest(R, prev);
+
+/* ---- CPU（無敵）と一緒に挑むお題での、CPUのこっそりした癖（段階ごと。プレイヤーには教えない）。
+   zones＝[言える範囲の何割目からどこまで, 重み]。capFrom以上の前の数では、言える範囲の上位は cap 割まで（それ以上は選ばない）。目標の数は飛び越さない ---- */
+const CPU_BIAS = [
+  { zones: [[0, 0.3, 7], [0, 1, 3]], capFrom: 100n, cap: 0.5 },   // イージー：1〜1.3倍に寄り、100以上では1.5倍以上は選ばない
+  null,                                                           // ノーマル：癖なし（ふつうの無敵CPU）
+  { zones: [[0.4, 1, 5], [0, 1, 5]] },                            // ハード：やや大きめに寄る
+  { zones: [[0.5, 1, 6], [0, 1, 4]] },                            // ベリーハード：1.5〜2倍にやや寄る
+];
+function ruleFirstAtLeast(R, x, hi){ const m = BigInt(R.m); let q = (x + m - 1n) / m; for (let i = 0; q * m <= hi && i < 20000; i++, q++) if (isPrime(q)) return q * m; return null; }
+function ruleLastAtMost(R, x, lo){ const m = BigInt(R.m); let q = x / m; for (let i = 0; q * m >= lo && q >= 2n && i < 20000; i++, q--) if (isPrime(q)) return q * m; return null; }
+function cpuBiasPick(c, prev, rnd = Math.random){        // 癖のある選び方（癖がない段階・選べないときは null → ふつうの選び方）
+  const B = CPU_BIAS[c.tier]; if (!B) return null;
+  const R = c.rule || RULE_NORMAL, lo = ruleLo(R, prev), hi0 = ruleHi(R, prev), W = hi0 - lo + 1n; let hi = hi0;
+  if (c.goal === 'say'){ const t = BigInt(c.n); if (t < hi) hi = t; }
+  if (B.capFrom !== undefined && prev >= B.capFrom){ const h = lo + W * BigInt(Math.round(B.cap * 1000)) / 1000n; if (h < hi) hi = h; }
+  if (hi < lo) return null;
+  let r = rnd() * B.zones.reduce((a, z) => a + z[2], 0), z = B.zones[0]; for (const zz of B.zones){ if (r < zz[2]){ z = zz; break; } r -= zz[2]; }
+  const f = z[0] + (z[1] - z[0]) * rnd(), x = lo + W * BigInt(Math.floor(f * 1e6)) / 1000000n, xx = x > hi ? hi : x;
+  return ruleFirstAtLeast(R, xx, hi) ?? ruleLastAtMost(R, xx, lo);
+}
 
 /* ---- 戻るボタンを赤くする目安：もう達成が難しい・ここまで来てうまくいっていないときに、やり直しを促す。
    ctx = { moves（自分の手の数。ミス・パスも含む）, lives, prev, hasHuman } ／ 返り値＝理由（'limit' 手数制限に間に合わない、'lives' ライフが減って進みが半分未満、'slow' 目安の手数を超えた、'losing'）か null ---- */
@@ -1357,7 +1380,7 @@ async function parseImportText(text, defLang = 'ja'){     // 文字列（BTG1…
 // <CHANGELOG>
 const CHANGELOG = [
   { v: '2.1.2', d: '2026-12-26', items: [
-    '【1人】のお題なのにCPUが参加する食い違いを直しました。',
+    'お題の【1人】【CPU】の表示が、実際の相手と合うように直しました。',
     '今日のチャレンジの途中で変えたプレイヤー名が、元に戻る不具合を直しました。',
     '一部の難しいお題の難易度を調整しました。',
   ] },
@@ -1458,9 +1481,11 @@ const effLen = txt => { const c = (txt.match(/,/g) || []).length; return txt.len
    静的なHTMLは captureStatic() で元の文言を覚えておき、applyLang() で切り替える。長い説明文は data-i18n と EN_HTML。 */
 const plural = (one, many) => v => (Number(v.n) === 1 ? one : many);
 const EN = {
+  "CPUと交互に言います。勝つ必要はなく、お題を達成すれば成功です。":"You and a CPU take turns. You don't need to beat it: just complete the challenge.",
+  '自分の手番で{n}回続けて言えば達成です。別の数を言うかミスをすると、数え直しです。':'Say it {n} times in a row on your own turns to complete the challenge. Saying a different number or making a mistake resets the count.',
   "一部の難しいお題の難易度を調整しました。":"Adjusted the difficulty of some hard challenges.",
   "今日のチャレンジの途中で変えたプレイヤー名が、元に戻る不具合を直しました。":"Fixed a bug where a player name changed during today's challenge was reverted.",
-  "【1人】のお題なのにCPUが参加する食い違いを直しました。":"Fixed [Solo] challenges in which a CPU took part.",
+  "お題の【1人】【CPU】の表示が、実際の相手と合うように直しました。":"Fixed challenge titles so that [Solo] and [CPU] match who actually plays.",
   "表示と一部お題の修正を行いました。":"Fixed some displays and challenges.",
   "ライフが増えるのは、あなただけです。（CPUのライフは{n}）":"Only you get extra lives. (The CPU has {n} lives.)",
   "今日のチャレンジのお題の組み合わせ方を調整しました。":"Adjusted how the two challenges of the day are combined.",
@@ -2623,7 +2648,7 @@ function chVars(c, v){
   if (o.ex !== undefined && S.lang === 'en') o.ex = String(o.ex).replace(/・/g, ', ');          // 例の区切りは、英語ではカンマ
   return o;
 }
-const chModeTag = c => tr(c.mode === 'cpu' && (c.goal === 'win' || c.goal === 'race') ? '【CPU】' : '【1人】');      // 画面に出るCPUと戦うお題は【CPU】、それ以外は【1人】
+const chModeTag = c => tr(c.mode === 'cpu' ? '【CPU】' : '【1人】');      // CPUがいるお題は【CPU】、1人で遊ぶお題は【1人】
 const chTitle = c => chModeTag(c) + (c.ruleTag ? tr(c.ruleTag[0], c.ruleTag[1]) : '') + tr(c.title[0], chVars(c, c.title[1])) + (c.start !== '2' ? tr('（最初の数：{s}）', { s: fmtGroup(c.start) }) : '');
 const chDescList = c => c.desc.map(([k, v]) => tr(k, chVars(c, v)));
 const boldMark = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');             // 説明の **太字**
@@ -2831,7 +2856,8 @@ $('#cgo').addEventListener('click', () => {
 
 async function cpuTurn(){
   const g = G; g.busy = true; g.typed = ''; renderAll();
-  const pick = cpuPick(g.prev, curP().level, g.rule) ?? g.prev;      // 言える数がないときは、わざと範囲外の数を言う（ミスになる）
+  const bias = g.ch && CH && CH.mode === 'cpu' && CH.goal !== 'win' && CH.goal !== 'race' ? cpuBiasPick(CH, g.prev) : null;   // お題の段階ごとの、CPUのこっそりした癖
+  const pick = bias ?? cpuPick(g.prev, curP().level, g.rule) ?? g.prev;      // 言える数がないときは、わざと範囲外の数を言う（ミスになる）
   await sleep(700 + Math.random() * 900 + pick.toString().length * 40); if (G !== g || g.over) return;
   while (sheetAt !== null){ await sleep(300); if (G !== g || g.over) return; }
   g.typed = pick.toString(); renderInput();
